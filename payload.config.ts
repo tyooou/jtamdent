@@ -15,13 +15,14 @@ import Profile from "@/lib/collections/Profile";
 import LandingVideo from "@/lib/collections/LandingVideo";
 import RecentWorks from "@/lib/collections/RecentWorks";
 import About from "@/lib/collections/About";
+import Metrics from "@/lib/collections/Metrics";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 export default buildConfig({
   editor: lexicalEditor({}),
-  collections: [Photos, Videos, Emails, Unsubscribe, Profile, LandingVideo, RecentWorks, About],
+  collections: [Photos, Videos, Emails, Unsubscribe, Profile, LandingVideo, RecentWorks, About, Metrics],
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {
     outputFile: path.resolve(dirname, "payload-types.ts"),
