@@ -49,12 +49,7 @@ export default function PhotoGrid({
           if (imageData.length > 0) {
             allImages = [...allImages, ...imageData];
             currentPage++;
-            hasNextPage =
-              data.hasNextPage ||
-              data.nextPage ||
-              (data.totalPages && currentPage <= data.totalPages) ||
-              (data.pagination && data.pagination.hasNextPage) ||
-              imageData.length >= (data.limit || 10);
+            hasNextPage = Boolean(data.hasNextPage);
           } else {
             hasNextPage = false;
           }

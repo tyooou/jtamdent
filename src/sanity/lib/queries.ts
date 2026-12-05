@@ -1,0 +1,68 @@
+// GROQ queries used by the site's API routes. Each projection reshapes Sanity documents into
+// the flat JSON the frontend components already consume (id, url, mimeType, ...).
+
+const PHOTO_FILTER = `_type == "photo" && defined(image.asset)`;
+export const photosPageQuery = `{
+  "docs": *[${PHOTO_FILTER}] | order(_createdAt desc) [$start...$end] {
+    "id": _id,
+    title,
+    description,
+    category,
+    "url": image.asset->url,
+    "width": image.asset->metadata.dimensions.width,
+    "height": image.asset->metadata.dimensions.height
+  },
+  "totalDocs": count(*[${PHOTO_FILTER}])
+}`;
+
+const VIDEO_FILTER = `_type == "video" && defined(vimeoUrl)`;
+export const videosPageQuery = `{
+  "docs": *[${VIDEO_FILTER}] | order(_createdAt desc) [$start...$end] {
+    "id": _id,
+    title,
+    description,
+    category,
+    vimeoUrl,
+    "aspectRatio": coalesce(aspectRatio, "16:9")
+  },
+  "totalDocs": count(*[${VIDEO_FILTER}])
+}`;
+
+export const aboutQuery = `*[_type == "about"] | order(_updatedAt desc) [0] {
+  "id": _id,
+  heading,
+  content
+}`;
+
+export const profileQuery = `*[_type == "profile" && defined(image.asset)] | order(_updatedAt desc) [0] {
+  "id": _id,
+  "alt": image.alt,
+  "filename": image.asset->originalFilename,
+  "url": image.asset->url
+}`;
+
+export const landingVideosQuery = `*[_type == "landingVideo" && type == $type && defined(video.asset)] | order(_updatedAt desc) {
+  "id": _id,
+  label,
+  type,
+  "url": video.asset->url,
+  "mimeType": video.asset->mimeType
+}`;
+
+export const recentWorksQuery = `*[_type == "recentWork" && defined(media.asset)] | order(_createdAt desc) [0...$limit] {
+  "id": _id,
+  title,
+  description,
+  "url": media.asset->url,
+  "mimeType": media.asset->mimeType,
+  "filename": media.asset->originalFilename
+}`;
+
+export const metricsQuery = `*[_type == "metric"] | order(order asc, _createdAt asc) [0...$limit] {
+  "id": _id,
+  title,
+  description,
+  number,
+  "isPlused": coalesce(isPlused, true),
+  order
+}`;

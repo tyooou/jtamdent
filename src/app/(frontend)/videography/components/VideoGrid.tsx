@@ -43,16 +43,10 @@ export default function VideoGrid({
           const response = await fetch(urlWithPage);
           const data = await response.json();
           const videoData = data.docs || data.videos || data || [];
-          console.log(`Fetched page ${currentPage}:`, videoData);
           if (videoData.length > 0) {
             allVideos = [...allVideos, ...videoData];
             currentPage++;
-            hasNextPage =
-              data.hasNextPage ||
-              data.nextPage ||
-              (data.totalPages && currentPage <= data.totalPages) ||
-              (data.pagination && data.pagination.hasNextPage) ||
-              videoData.length >= (data.limit || 10);
+            hasNextPage = Boolean(data.hasNextPage);
           } else {
             hasNextPage = false;
           }

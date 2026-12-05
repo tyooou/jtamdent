@@ -8,7 +8,7 @@ export default function Videography() {
       <NavigationBar />
       <main className="flex-1">
         <MediaSection
-          url="/api/videos"
+          url="/api/videos?limit=50"
           title="Videography"
           description="A collection of my videography work."
           type="video"

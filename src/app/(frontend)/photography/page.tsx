@@ -8,7 +8,7 @@ export default function Photography() {
       <NavigationBar />
       <main className="flex-1">
         <MediaSection
-          url="/api/photos"
+          url="/api/photos?limit=50"
           title="Photography"
           description="A collection of my photography work."
           type="photo"

@@ -1,25 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getPayload } from "payload";
-import config from "@payload-config";
+import { NextResponse } from "next/server";
+import { readClient } from "@/sanity/lib/client";
+import { profileQuery } from "@/sanity/lib/queries";
 
-export async function GET(request: NextRequest) {
+type Profile = { id: string; alt: string | null; filename: string | null; url: string };
+
+export async function GET() {
   try {
-    const payload = await getPayload({ config });
-
-    const result = await payload.find({ collection: "profile", limit: 1 });
-    const doc = result?.docs?.[0];
+    const doc = await readClient.fetch<Profile | null>(profileQuery);
 
     if (!doc) {
       return NextResponse.json({ message: "Profile image not found" }, { status: 404 });
     }
 
-    const url = doc.url || null;
-
     return NextResponse.json({
       id: doc.id,
       alt: doc.alt || "profile image",
       filename: doc.filename || null,
-      url,
+      url: doc.url,
     });
   } catch (err) {
     console.error("GET /api/profile error", err);

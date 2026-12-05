@@ -23,7 +23,8 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     
-    const cacheKey = `landing-video-url-${isMobile ? "mobile" : "desktop"}`;
+    // "v2" invalidates URLs cached from the old Payload/Supabase storage.
+    const cacheKey = `landing-video-url-v2-${isMobile ? "mobile" : "desktop"}`;
     
     (async () => {
       try {
@@ -37,7 +38,7 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
 
         // Fetch from API
         const type = isMobile ? "mobile" : "desktop";
-        const res = await fetch(`/api/landing-videos?where[type][equals]=${type}`);
+        const res = await fetch(`/api/landing-videos?type=${type}`);
         const data = await res.json();
         let fileUrl = data.docs?.[0]?.url || null;
         

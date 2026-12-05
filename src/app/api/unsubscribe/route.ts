@@ -1,103 +1,68 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPayload } from "payload";
-import config from "@payload-config";
-import nodemailer from "nodemailer";
+import { writeClient } from "@/sanity/lib/client";
+import { createGmailTransport, emailDocumentId, isValidEmail, normalizeEmail, NOTIFY_ADDRESS } from "@/lib/email";
+
+const MAX_REASON_LENGTH = 2000;
+
+function isConflict(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { statusCode?: number }).statusCode === 409;
+}
 
 export async function POST(request: NextRequest) {
   try {
     const { email, reason } = await request.json();
 
-    if (!email) {
-      return NextResponse.json(
-        { error: "Email is required." },
-        { status: 400 }
-      );
+    if (!email || typeof email !== "string") {
+      return NextResponse.json({ error: "Email is required." }, { status: 400 });
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email format." },
-        { status: 400 }
-      );
+    const normalized = normalizeEmail(email);
+    if (!isValidEmail(normalized)) {
+      return NextResponse.json({ error: "Invalid email format." }, { status: 400 });
     }
 
-    const payload = await getPayload({ config });
+    const reasonText = typeof reason === "string" ? reason.trim().slice(0, MAX_REASON_LENGTH) : "";
 
-    // Check if email is already unsubscribed
+    let result;
     try {
-      const existingUnsubscribe = await payload.find({
-        collection: "unsubscribe",
-        where: {
-          email: {
-            equals: email,
-          },
-        },
+      // The ID is derived from the address, so `create` fails with 409 if it's already unsubscribed.
+      result = await writeClient.create({
+        _id: emailDocumentId("unsubscribe", normalized),
+        _type: "unsubscribe",
+        email: normalized,
+        reason: reasonText,
       });
-
-      if (existingUnsubscribe.docs.length > 0) {
-        return NextResponse.json(
-          { error: "This email is already unsubscribed." },
-          { status: 400 }
-        );
+    } catch (createError) {
+      if (isConflict(createError)) {
+        return NextResponse.json({ error: "This email is already unsubscribed." }, { status: 400 });
       }
-    } catch (findError) {
-      console.error("Error checking existing unsubscribe:", findError);
-      // Continue to create even if find fails
+      throw createError;
     }
 
-    // Create unsubscribe record
-    const result = await payload.create({
-      collection: "unsubscribe",
-      data: {
-        email,
-        reason: reason || "",
-      },
-    });
-
-    // Send unsubscribe confirmation email
-    if (process.env.GMAIL_USER && process.env.GMAIL_PASS) {
+    const transporter = createGmailTransport();
+    if (transporter) {
       try {
-        const transporter = nodemailer.createTransport({
-          service: "gmail",
-          auth: {
-            user: process.env.GMAIL_USER,
-            pass: process.env.GMAIL_PASS,
-          },
+        await transporter.sendMail({
+          from: process.env.GMAIL_USER,
+          to: normalized,
+          subject: "Unsubscribe Confirmation",
+          text: `You have been successfully unsubscribed from our mailing list. If you did not request this, please contact us at ${NOTIFY_ADDRESS}.`,
         });
 
-        const mailOptions = {
+        await transporter.sendMail({
           from: process.env.GMAIL_USER,
-          to: email,
-          subject: "Unsubscribe Confirmation",
-          text: `You have been successfully unsubscribed from our mailing list. If you did not request this, please contact us at info@jtamdent.com.au.`,
-        };
-
-        await transporter.sendMail(mailOptions);
-
-        const notificationOptions = {
-          from: process.env.GMAIL_USER,
-          to: "info@jtamdent.com.au",
-          subject: `Unsubscribe Notification - ${email}`,
-          text: `${email} has unsubscribed from the mailing list.${reason ? `\n\nReason: ${reason}` : ""}`,
-        };
-
-        await transporter.sendMail(notificationOptions);
+          to: NOTIFY_ADDRESS,
+          subject: `Unsubscribe Notification - ${normalized}`,
+          text: `${normalized} has unsubscribed from the mailing list.${reasonText ? `\n\nReason: ${reasonText}` : ""}`,
+        });
       } catch (emailError) {
         console.error("Error sending unsubscribe emails:", emailError);
       }
     }
 
-    return NextResponse.json(
-      { message: "Successfully unsubscribed", id: result.id },
-      { status: 200 }
-    );
+    return NextResponse.json({ message: "Successfully unsubscribed", id: result._id }, { status: 200 });
   } catch (error) {
     console.error("Unsubscribe error:", error);
-    return NextResponse.json(
-      { error: "Failed to unsubscribe. Please try again later." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to unsubscribe. Please try again later." }, { status: 500 });
   }
 }

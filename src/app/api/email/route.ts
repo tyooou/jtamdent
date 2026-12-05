@@ -1,52 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPayload } from "payload";
-import config from "@payload-config";
-import nodemailer from "nodemailer";
+import { writeClient } from "@/sanity/lib/client";
+import { createGmailTransport, emailDocumentId, isValidEmail, normalizeEmail, NOTIFY_ADDRESS } from "@/lib/email";
 
 export async function POST(request: NextRequest) {
   try {
     const { email } = await request.json();
-    if (!email) {
+    if (!email || typeof email !== "string") {
       return NextResponse.json({ message: "Email is required." }, { status: 400 });
     }
-    const payload = await getPayload({ config });
-    const existing = await payload.find({
-      collection: "emails",
-      where: {
-        email: {
-          equals: email,
-        },
-      },
-      limit: 1,
-    });
 
-    if (!existing.docs.length) {
-      await payload.create({
-        collection: "emails",
-        data: { email },
-      });
+    const normalized = normalizeEmail(email);
+    if (!isValidEmail(normalized)) {
+      return NextResponse.json({ message: "Invalid email format." }, { status: 400 });
     }
 
-    // Send notification email
-    if (process.env.GMAIL_USER && process.env.GMAIL_PASS) {
+    // One document per address: repeat sign-ups are a no-op.
+    await writeClient.createIfNotExists({
+      _id: emailDocumentId("subscriber", normalized),
+      _type: "subscriber",
+      email: normalized,
+    });
+
+    const transporter = createGmailTransport();
+    if (transporter) {
       try {
-        const transporter = nodemailer.createTransport({
-          service: "gmail",
-          auth: {
-            user: process.env.GMAIL_USER,
-            pass: process.env.GMAIL_PASS,
-          },
-        });
-
-        const mailOptions = {
+        await transporter.sendMail({
           from: process.env.GMAIL_USER,
-          to: "info@jtamdent.com.au",
+          to: NOTIFY_ADDRESS,
           subject: `New Brochure Sign-Up`,
-          text: `${email} has signed up for the pricing brochure.`,
-          replyTo: email,
-        };
-
-        await transporter.sendMail(mailOptions);
+          text: `${normalized} has signed up for the pricing brochure.`,
+          replyTo: normalized,
+        });
       } catch (emailError) {
         console.error("Error sending notification email:", emailError);
       }
@@ -54,7 +38,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: "Email saved successfully!" }, { status: 200 });
   } catch (error) {
-    console.error("Error saving email to Payload:", error);
+    console.error("Error saving email to Sanity:", error);
     return NextResponse.json({ message: "Failed to save email." }, { status: 500 });
   }
 }

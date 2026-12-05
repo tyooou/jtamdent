@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import * as q from "@/sanity/lib/queries";
+import { buildDataset } from "../helpers/fixtures";
+import { createFakeSanity } from "../helpers/fakeSanity";
+
+const sanity = createFakeSanity();
+beforeEach(() => sanity.reset(buildDataset() as never));
+
+describe("GROQ queries", () => {
+  it("photos: newest first, paginated, with asset URL and dimensions; skips drafts and photos without images", async () => {
+    const page1 = await sanity.client.fetch<{ docs: Record<string, unknown>[]; totalDocs: number }>(q.photosPageQuery, { start: 0, end: 5 });
+    expect(page1.totalDocs).toBe(12);
+    expect(page1.docs.map((d) => d.id)).toEqual(["photo-12", "photo-11", "photo-10", "photo-9", "photo-8"]);
+    expect(page1.docs[0]).toEqual({
+      id: "photo-12",
+      title: "Photo 12",
+      description: null,
+      category: "product",
+      url: "https://cdn.sanity.io/images/test/production/photo12-1011x800.jpg",
+      width: 1011,
+      height: 800,
+    });
+
+    const page3 = await sanity.client.fetch<{ docs: { id: string; title: string }[] }>(q.photosPageQuery, { start: 10, end: 15 });
+    expect(page3.docs.map((d) => d.id)).toEqual(["photo-2", "photo-1"]);
+    expect(page3.docs[1].title).toBe("Photo 1"); // published version, not the draft
+  });
+
+  it("videos: newest first, defaulting the aspect ratio to 16:9", async () => {
+    const { docs, totalDocs } = await sanity.client.fetch<{ docs: Record<string, unknown>[]; totalDocs: number }>(q.videosPageQuery, { start: 0, end: 10 });
+    expect(totalDocs).toBe(3);
+    expect(docs.map((d) => [d.id, d.aspectRatio])).toEqual([
+      ["video-3", "16:9"],
+      ["video-2", "9:16"],
+      ["video-1", "16:9"],
+    ]);
+    expect(docs[1]).toMatchObject({ title: "Dr interview", category: "interview", vimeoUrl: "https://player.vimeo.com/video/222" });
+  });
+
+  it("about: returns the singleton, or null when none exists", async () => {
+    expect(await sanity.client.fetch(q.aboutQuery)).toEqual({ id: "about", heading: "Hello from Sanity", content: "Line one.\n\nLine two." });
+    sanity.reset([]);
+    expect(await sanity.client.fetch(q.aboutQuery)).toBeNull();
+  });
+
+  it("profile: resolves the image asset and alt text", async () => {
+    expect(await sanity.client.fetch(q.profileQuery)).toEqual({
+      id: "profile",
+      alt: "Jaidyn portrait",
+      filename: "portrait.jpg",
+      url: "https://cdn.sanity.io/images/test/production/portrait-600x600.jpg",
+    });
+  });
+
+  it.each(["desktop", "mobile"])("landing videos: filters by %s", async (type) => {
+    const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.landingVideosQuery, { type });
+    expect(docs).toEqual([
+      { id: `landing-${type}`, label: `${type[0].toUpperCase()}${type.slice(1)} hero`, type, url: `https://cdn.sanity.io/files/test/production/${type}.mp4`, mimeType: "video/mp4" },
+    ]);
+  });
+
+  it("recent works: newest first with mime type so the carousel can tell images from videos", async () => {
+    const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.recentWorksQuery, { limit: 10 });
+    expect(docs.map((d) => [d.title, d.mimeType])).toEqual([
+      ["Newer video work", "video/mp4"],
+      ["Older image work", "image/jpeg"],
+    ]);
+    expect(docs[1]).toMatchObject({ url: "https://cdn.sanity.io/images/test/production/work-image-1200x800.jpg", filename: "work-image.jpg" });
+    expect(await sanity.client.fetch<unknown[]>(q.recentWorksQuery, { limit: 1 })).toHaveLength(1);
+  });
+
+  it("metrics: sorted by display order, isPlused defaults to true", async () => {
+    const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.metricsQuery, { limit: 10 });
+    expect(docs.map((d) => [d.title, d.number, d.isPlused, d.order])).toEqual([
+      ["Hours of content", 400, true, 0],
+      ["Projects completed", 30, false, 1],
+      ["Years of experience", 9, true, 2],
+    ]);
+  });
+});
