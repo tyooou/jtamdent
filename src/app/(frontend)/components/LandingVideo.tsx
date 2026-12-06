@@ -23,40 +23,46 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     
-    // "v2" invalidates URLs cached from the old Payload/Supabase storage.
-    const cacheKey = `landing-video-url-v2-${isMobile ? "mobile" : "desktop"}`;
-    
-    (async () => {
-      try {
-        setIsVideoReady(false);
-        // Check if URL is cached
-        const cachedUrl = localStorage.getItem(cacheKey);
-        if (cachedUrl) {
-          setVideoUrl(cachedUrl);
-          return;
-        }
+    const type = isMobile ? "mobile" : "desktop";
+    // Bump the version to force every visitor onto the current video immediately.
+    const cacheKey = `landing-video-url-v3-${type}`;
+    for (const oldKey of [`landing-video-url-${type}`, `landing-video-url-v2-${type}`]) {
+      localStorage.removeItem(oldKey);
+    }
 
-        // Fetch from API
-        const type = isMobile ? "mobile" : "desktop";
+    (async () => {
+      setIsVideoReady(false);
+      // Start the cached video straight away, but always check for a newer one in the background
+      // so a re-uploaded video reaches returning visitors on their next visit.
+      const cachedUrl = localStorage.getItem(cacheKey);
+      if (cachedUrl) setVideoUrl(cachedUrl);
+
+      try {
         const res = await fetch(`/api/landing-videos?type=${type}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        let fileUrl = data.docs?.[0]?.url || null;
-        
+        let fileUrl: string | null = data.docs?.[0]?.url || null;
+
         if (fileUrl && !fileUrl.startsWith("http")) {
           fileUrl = `${window.location.origin}${fileUrl}`;
         }
-        
+
         if (fileUrl) {
           localStorage.setItem(cacheKey, fileUrl);
-          setVideoUrl(fileUrl);
+          if (!cachedUrl) setVideoUrl(fileUrl);
         } else {
+          localStorage.removeItem(cacheKey);
+          if (!cachedUrl) {
+            setVideoUrl(null);
+            setIsVideoReady(true);
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching landing video:", err);
+        if (!cachedUrl) {
           setVideoUrl(null);
           setIsVideoReady(true);
         }
-      } catch (err) {
-        setVideoUrl(null);
-        setIsVideoReady(true);
-        console.error("Error fetching landing video:", err);
       }
     })();
   }, [isMobile]);

@@ -52,7 +52,10 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-afterEach(cleanup);
+afterEach(async () => {
+  await routes.idle();
+  cleanup();
+});
 
 describe("PhotoGrid", () => {
   it("pages through /api/photos until hasNextPage is false", async () => {
@@ -130,24 +133,54 @@ describe("RecentWorksSection", () => {
 });
 
 describe("LandingVideo", () => {
-  it("loads the desktop video from Sanity and caches it under the new key", async () => {
+  const DESKTOP = "https://cdn.sanity.io/files/test/production/desktop.mp4";
+  const MOBILE = "https://cdn.sanity.io/files/test/production/mobile.mp4";
+  const source = (container: HTMLElement) => container.querySelector("video source");
+
+  it("loads the desktop video from Sanity and caches it", async () => {
     vi.stubGlobal("innerWidth", 1280);
     const { container } = render(<LandingVideo />);
-    await waitFor(() =>
-      expect(container.querySelector("video source")).toHaveAttribute("src", "https://cdn.sanity.io/files/test/production/desktop.mp4"),
-    );
+    await waitFor(() => expect(source(container)).toHaveAttribute("src", DESKTOP));
     expect(routes.calls).toContain("/api/landing-videos?type=desktop");
-    expect(localStorage.getItem("landing-video-url-v2-desktop")).toBe("https://cdn.sanity.io/files/test/production/desktop.mp4");
+    expect(localStorage.getItem("landing-video-url-v3-desktop")).toBe(DESKTOP);
   });
 
-  it("loads the mobile video on small screens and ignores URLs cached from the old storage", async () => {
+  it("loads the mobile video on small screens and drops links cached under old keys", async () => {
     vi.stubGlobal("innerWidth", 390);
     localStorage.setItem("landing-video-url-mobile", "https://old.supabase.co/stale.mp4");
+    localStorage.setItem("landing-video-url-v2-mobile", "https://cdn.sanity.io/files/test/production/old-33mb.mp4");
     const { container } = render(<LandingVideo />);
-    await waitFor(() =>
-      expect(container.querySelector("video source")).toHaveAttribute("src", "https://cdn.sanity.io/files/test/production/mobile.mp4"),
-    );
+    await waitFor(() => expect(source(container)).toHaveAttribute("src", MOBILE));
     expect(routes.calls).toContain("/api/landing-videos?type=mobile");
+    expect(localStorage.getItem("landing-video-url-mobile")).toBeNull();
+    expect(localStorage.getItem("landing-video-url-v2-mobile")).toBeNull();
+  });
+
+  it("plays the cached video instantly and picks up a re-uploaded one for the next visit", async () => {
+    vi.stubGlobal("innerWidth", 1280);
+    const previous = "https://cdn.sanity.io/files/test/production/previous.mp4";
+    localStorage.setItem("landing-video-url-v3-desktop", previous);
+
+    const { container } = render(<LandingVideo />);
+    expect(source(container)).toHaveAttribute("src", previous);
+    await waitFor(() => expect(localStorage.getItem("landing-video-url-v3-desktop")).toBe(DESKTOP));
+    expect(source(container)).toHaveAttribute("src", previous); // no swap mid-visit
+
+    cleanup();
+    const next = render(<LandingVideo />);
+    expect(source(next.container)).toHaveAttribute("src", DESKTOP);
+  });
+
+  it("keeps playing the cached video if the API is down", async () => {
+    vi.stubGlobal("innerWidth", 1280);
+    const previous = "https://cdn.sanity.io/files/test/production/previous.mp4";
+    localStorage.setItem("landing-video-url-v3-desktop", previous);
+    vi.spyOn(sanity.client, "fetch").mockRejectedValueOnce(new Error("sanity down"));
+
+    const { container } = render(<LandingVideo />);
+    await waitFor(() => expect(routes.calls).toContain("/api/landing-videos?type=desktop"));
+    expect(source(container)).toHaveAttribute("src", previous);
+    expect(localStorage.getItem("landing-video-url-v3-desktop")).toBe(previous);
   });
 });
 

@@ -20,8 +20,9 @@ export async function createRouteFetch() {
   };
 
   const calls: string[] = [];
+  const pending = new Set<Promise<Response>>();
 
-  const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const handle = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
     calls.push(url.pathname + url.search);
     const route = routes[url.pathname];
@@ -31,5 +32,19 @@ export async function createRouteFetch() {
     return handler(new NextRequest(url, init as ConstructorParameters<typeof NextRequest>[1]));
   };
 
-  return { fetch: fetchImpl, calls };
+  const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => {
+    const promise = handle(input, init);
+    pending.add(promise);
+    promise.finally(() => pending.delete(promise)).catch(() => {});
+    return promise;
+  };
+
+  /** Waits for in-flight requests so they can't leak into the next test. */
+  async function idle() {
+    while (pending.size) await Promise.allSettled([...pending]);
+    // Let components finish handling the responses.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  return { fetch: fetchImpl, calls, idle };
 }
