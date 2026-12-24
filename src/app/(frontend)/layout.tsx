@@ -32,8 +32,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={interTight.className + " selection:bg-transparent selection:text-inherit"}>
+    // interTight.variable only defines --font-inter-tight (the non-Apple fallback); the font stack
+    // itself is --font-sans in globals.css.
+    <html lang="en" className={interTight.variable}>
+      <body className="selection:bg-transparent selection:text-inherit">
         <PersistentLandingVideo />
         <PageTransition>{children}</PageTransition>
         <SpeedInsights/>

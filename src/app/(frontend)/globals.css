@@ -1,7 +1,32 @@
 @import "tailwindcss";
 
-html {
-  font-family: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+/*
+ * SF Pro site wide. Apple's licence doesn't allow serving SF Pro as a web font, so it comes from the
+ * system: -apple-system (Safari) and BlinkMacSystemFont (Chrome) give SF Pro on macOS and iOS, and
+ * switch between SF Pro Display and SF Pro Text by size. "SF Pro Display" covers machines that have
+ * it installed. Everyone else gets Inter Tight (loaded in font.ts), the closest web font.
+ * Set as Tailwind's --font-sans so preflight and font-sans utilities use it too.
+ */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+
+  /* Every weight is one step (100) lighter than Tailwind's default, site wide: font-normal is
+     300, font-bold is 600, and so on. Plain text follows via the html rule below. */
+  --font-weight-extralight: 100;
+  --font-weight-light: 200;
+  --font-weight-normal: 300;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 800;
+}
+
+@layer base {
+  html {
+    font-weight: var(--font-weight-normal);
+  }
 }
 
 body.landing-loading .site-navbar-wrapper,
@@ -94,7 +119,7 @@ body.landing-loading .site-navbar {
     padding: 0 14px;
     border-radius: 18px;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     line-height: 1;
     white-space: nowrap;
     color: inherit;
