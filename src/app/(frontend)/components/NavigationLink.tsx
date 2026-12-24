@@ -24,7 +24,7 @@ export default function NavigationLink({
   );
 }
 
-function NewPageArrow() {
+export function NewPageArrow() {
   return (
     <svg
       className="nav-arrow"

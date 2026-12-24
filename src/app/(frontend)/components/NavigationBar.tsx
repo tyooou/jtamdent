@@ -11,7 +11,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 import Logo from "./Logo";
-import NavigationLink from "./NavigationLink";
+import NavigationLink, { NewPageArrow } from "./NavigationLink";
 import { scrollToSection } from "../lib/dom";
 import { useLiquidGlass } from "../hooks/useLiquidGlass";
 import { usePillGlass } from "../hooks/usePillGlass";
@@ -57,7 +57,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Testimonials", section: "testimonials" },
   { label: "Photography", href: "/photography" },
   { label: "Videography", href: "/videography" },
-  { label: "Contact", section: "contact", primary: true },
+  { label: "Talk to Us", section: "contact", primary: true },
 ];
 
 export default function NavigationBar() {
@@ -206,6 +206,7 @@ export default function NavigationBar() {
         className={className}
       >
         {item.label}
+        {item.primary && <NewPageArrow />}
       </button>
     ) : (
       <NavigationLink

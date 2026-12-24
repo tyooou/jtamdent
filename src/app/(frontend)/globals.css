@@ -99,9 +99,9 @@ body.landing-loading .site-navbar {
   }
   /* Contact: dark liquid glass at the top (darker material plus a dark tint). */
   .site-navbar:not([data-compact])[data-pill-glass="ready"] > .nav-pill-primary {
-    --nav-pill: rgb(0 0 0 / 0.35);
-    --nav-pill-hover: rgb(0 0 0 / 0.5);
-    --nav-pill-active: rgb(0 0 0 / 0.6);
+    --nav-pill: rgb(0 0 0 / 0.12);
+    --nav-pill-hover: rgb(0 0 0 / 0.24);
+    --nav-pill-active: rgb(0 0 0 / 0.32);
   }
   /* The video mirror the button glass refracts. The library draws it; it is never displayed. */
   .site-navbar > .nav-mirror {

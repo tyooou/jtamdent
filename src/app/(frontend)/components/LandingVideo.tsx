@@ -179,7 +179,7 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
           </div>
         </div>
       )}
-      <div className="absolute inset-0 bg-black opacity-60 md:opacity-60 pointer-events-none" />
+      <div className="absolute inset-0 bg-black opacity-40 pointer-events-none" />
       {/* Bottom-left, inset by the same 16px / 48px as the navbar's logo from the page edge. */}
       {/* pr-10 on mobile keeps the headline clear of the scroll chevron in the bottom-right. */}
       <motion.div
