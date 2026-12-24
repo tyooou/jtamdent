@@ -69,6 +69,15 @@ describe("GROQ queries", () => {
     expect(await sanity.client.fetch<unknown[]>(q.recentWorksQuery, { limit: 1 })).toHaveLength(1);
   });
 
+  it("companies: display order, only those with a logo, with logo size", async () => {
+    const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.companiesQuery, { limit: 50 });
+    expect(docs.map((d) => [d.name, d.website ?? null])).toEqual([
+      ["Acme Orthodontics", "https://acme.example"],
+      ["Beta Dental", null],
+    ]);
+    expect(docs[0]).toMatchObject({ url: "https://cdn.sanity.io/images/test/production/logo-a-400x100.jpg", width: 400, height: 100 });
+  });
+
   it("metrics: sorted by display order, isPlused defaults to true", async () => {
     const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.metricsQuery, { limit: 10 });
     expect(docs.map((d) => [d.title, d.number, d.isPlused, d.order])).toEqual([

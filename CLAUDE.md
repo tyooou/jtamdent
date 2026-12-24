@@ -50,6 +50,8 @@ npm run migrate:payload -- --dry-run                    # one-off Payload/Supaba
 - `components/Lightbox.tsx`: the full-screen viewer for photos and recent works. It handles backdrop click and Escape/arrow keys, and locks page scrolling.
 - `lib/dom.ts`: `protectImage` (spread onto portfolio images to block right-click and drag) and `scrollToSection(id)`. The navbar offset for that scroll comes from `scroll-mt-*` classes on the target sections, not from JavaScript.
 
+- `components/SmoothScroll.tsx` + `lib/smoothScroll.ts`: Lenis eased wheel scrolling, mounted in the layout (off with reduced motion; touch stays native). It drives the real window scroll, so scroll listeners still work. Scroll programmatically with `scrollToSection` (it goes through Lenis), and pause it with `pauseSmoothScroll()` for overlays: `overflow: hidden` alone doesn't stop it.
+
 Use `next/link` for internal links. A plain `<a href>` reloads the page and restarts the persistent video.
 
 **Email:** `src/lib/email.ts` has the shared helpers: `normalizeEmail`, `isValidEmail`, `createGmailTransport` and `NOTIFY_ADDRESS`. All three form routes use them.

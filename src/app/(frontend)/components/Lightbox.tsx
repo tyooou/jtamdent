@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { pauseSmoothScroll, resumeSmoothScroll } from "../lib/smoothScroll";
 
 type LightboxProps = {
   onClose: () => void;
@@ -25,6 +26,8 @@ const arrowClass =
 export default function Lightbox({ onClose, onPrev, onNext, title, description, children }: LightboxProps) {
   useEffect(() => {
     document.body.classList.add("overflow-hidden");
+    // overflow-hidden doesn't stop Lenis, which scrolls the window itself.
+    pauseSmoothScroll();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") onPrev?.();
@@ -33,6 +36,7 @@ export default function Lightbox({ onClose, onPrev, onNext, title, description, 
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.classList.remove("overflow-hidden");
+      resumeSmoothScroll();
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose, onPrev, onNext]);

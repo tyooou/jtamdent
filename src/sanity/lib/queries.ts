@@ -66,3 +66,12 @@ export const metricsQuery = `*[_type == "metric"] | order(order asc, _createdAt 
   "isPlused": coalesce(isPlused, true),
   order
 }`;
+
+export const companiesQuery = `*[_type == "company" && defined(logo.asset)] | order(order asc, name asc) [0...$limit] {
+  "id": _id,
+  name,
+  website,
+  "url": logo.asset->url,
+  "width": logo.asset->metadata.dimensions.width,
+  "height": logo.asset->metadata.dimensions.height
+}`;

@@ -28,6 +28,8 @@ export function buildDataset() {
   const mobileAsset = fileAsset("mobile", "mp4", "video/mp4");
   const workImage = imageAsset("work-image", 1200, 800);
   const workVideo = fileAsset("work-video", "mp4", "video/mp4");
+  const logoA = imageAsset("logo-a", 400, 100);
+  const logoB = imageAsset("logo-b", 300, 300);
 
   const photos = photoAssets.map((asset, i) => ({
     _id: `photo-${i + 1}`,
@@ -46,6 +48,8 @@ export function buildDataset() {
     mobileAsset,
     workImage,
     workVideo,
+    logoA,
+    logoB,
     ...photos,
     // Uploaded without an image yet: must not reach the gallery.
     { _id: "photo-no-image", _type: "photo", _createdAt: at(28), _updatedAt: at(28), title: "Missing image", category: "commercial" },
@@ -68,6 +72,11 @@ export function buildDataset() {
 
     { _id: "metric-b", _type: "metric", _createdAt: at(1), _updatedAt: at(1), title: "Projects completed", description: "Projects", number: 30, isPlused: false, order: 1 },
     { _id: "metric-a", _type: "metric", _createdAt: at(2), _updatedAt: at(2), title: "Hours of content", description: "Hours", number: 400, isPlused: true, order: 0 },
+    { _id: "company-b", _type: "company", _createdAt: at(1), _updatedAt: at(1), name: "Beta Dental", order: 1, logo: { _type: "image", ...ref(logoB) } },
+    { _id: "company-a", _type: "company", _createdAt: at(2), _updatedAt: at(2), name: "Acme Orthodontics", website: "https://acme.example", order: 0, logo: { _type: "image", ...ref(logoA) } },
+    // No logo uploaded yet: must not reach the carousel.
+    { _id: "company-no-logo", _type: "company", _createdAt: at(3), _updatedAt: at(3), name: "No logo", order: 2 },
+
     { _id: "metric-c", _type: "metric", _createdAt: at(3), _updatedAt: at(3), title: "Years of experience", description: "Years", number: 9, order: 2 },
   ];
 }

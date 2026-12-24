@@ -8,7 +8,8 @@
  * Set as Tailwind's --font-sans so preflight and font-sans utilities use it too.
  */
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
     var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
 
   /* Every weight is one step (100) lighter than Tailwind's default, site wide: font-normal is
@@ -26,6 +27,9 @@
 @layer base {
   html {
     font-weight: var(--font-weight-normal);
+    /* Slightly tighter letter spacing site wide; on Apple devices this adds to SF Pro's own
+       size-based tracking. In em, so it scales with the text size. */
+    letter-spacing: -0.05em;
   }
 }
 
@@ -185,11 +189,21 @@ body.landing-loading .site-navbar {
       transform 250ms var(--nav-ease),
       opacity 250ms var(--nav-ease-out);
   }
-  .nav-burger i:nth-child(1) { transform: translateY(-5px); }
-  .nav-burger i:nth-child(3) { transform: translateY(5px); }
-  .nav-burger[data-open] i:nth-child(1) { transform: rotate(45deg); }
-  .nav-burger[data-open] i:nth-child(2) { opacity: 0; }
-  .nav-burger[data-open] i:nth-child(3) { transform: rotate(-45deg); }
+  .nav-burger i:nth-child(1) {
+    transform: translateY(-5px);
+  }
+  .nav-burger i:nth-child(3) {
+    transform: translateY(5px);
+  }
+  .nav-burger[data-open] i:nth-child(1) {
+    transform: rotate(45deg);
+  }
+  .nav-burger[data-open] i:nth-child(2) {
+    opacity: 0;
+  }
+  .nav-burger[data-open] i:nth-child(3) {
+    transform: rotate(-45deg);
+  }
 
   .site-navbar > .nav-menu {
     position: absolute;
@@ -199,7 +213,11 @@ body.landing-loading .site-navbar {
     padding: 8px;
     border-radius: 24px;
     color: #0a0a0a;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.66));
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.8),
+      rgb(255 255 255 / 0.66)
+    );
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
     box-shadow:
@@ -244,6 +262,90 @@ body.landing-loading .site-navbar {
     }
     .nav-pill:active {
       transform: none;
+    }
+  }
+}
+
+/* Company logo strip (CompanyCarousel.tsx). */
+@layer components {
+  .company-strip {
+    overflow: hidden;
+    padding-block: 8px;
+    /* Logos fade in on the right and out on the left. */
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+  }
+  .company-track {
+    display: flex;
+    width: max-content;
+    animation: company-scroll var(--company-duration, 60s) linear infinite;
+  }
+  /* Hold still while someone is pointing at or tabbing to a logo, so it can be clicked. */
+  .company-strip:hover .company-track,
+  .company-strip:focus-within .company-track {
+    animation-play-state: paused;
+  }
+  .company-set {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+  /* Spacing is padding, not gap, so the two halves of the track are exactly equal. */
+  .company-item {
+    flex: none;
+    padding-inline: 28px;
+  }
+  .company-item a {
+    display: block;
+    border-radius: 6px;
+  }
+  .company-item a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  .company-logo {
+    display: block;
+    height: 40px;
+    width: auto;
+    max-width: 160px;
+    object-fit: contain;
+    user-select: none;
+  }
+  @keyframes company-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* No scrolling: one centred, wrapping row of logos. */
+    .company-strip {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .company-track {
+      animation: none;
+      width: auto;
+      justify-content: center;
+    }
+    .company-set {
+      flex-wrap: wrap;
+      justify-content: center;
+      row-gap: 16px;
+    }
+    .company-set[data-clone] {
+      display: none;
     }
   }
 }

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Slogan from "./Slogan";
 
-// Parallax: the video scrolls at 60% of the page's speed (it drifts down 0.4px per pixel
-// scrolled), so it lags behind the headline. The container clips the overhang. Capped at two
-// viewports of scroll, after which the video is long out of view.
+// Parallax, as three depths: the page scrolls at full speed, the slogan at 80% (it drifts down
+// 0.2px per pixel scrolled) and the video at 60% (0.4px), so the video lags furthest behind.
+// The container clips the overhang. Capped at two viewports of scroll, after which the hero is
+// long out of view.
 const PARALLAX = 0.4;
+const SLOGAN_PARALLAX = 0.2;
 const PARALLAX_MAX_SCROLL = 2000;
 
 type LandingVideoProps = {
@@ -26,9 +28,10 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   // A motion value, so scrolling updates the transform directly without re-rendering.
   const reduceMotion = useReducedMotion();
   const { scrollY } = useScroll();
-  const videoY = useTransform(scrollY, (y) =>
-    reduceMotion ? 0 : Math.min(Math.max(y, 0), PARALLAX_MAX_SCROLL) * PARALLAX,
-  );
+  const parallax = (rate: number) => (y: number) =>
+    reduceMotion ? 0 : Math.min(Math.max(y, 0), PARALLAX_MAX_SCROLL) * rate;
+  const videoY = useTransform(scrollY, parallax(PARALLAX));
+  const sloganY = useTransform(scrollY, parallax(SLOGAN_PARALLAX));
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -176,11 +179,14 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
       <div className="absolute inset-0 bg-black opacity-60 md:opacity-60 pointer-events-none" />
       {/* Bottom-left, inset by the same 16px / 48px as the navbar's logo from the page edge. */}
       {/* pr-10 on mobile keeps the headline clear of the scroll chevron in the bottom-right. */}
-      <div className="absolute left-4 right-4 bottom-4 md:left-12 md:right-12 md:bottom-12 text-white pr-10 md:pr-0">
+      <motion.div
+        style={{ y: sloganY }}
+        className="absolute left-4 right-4 bottom-4 md:left-12 md:right-12 md:bottom-12 text-white pr-10 md:pr-0"
+      >
         <div className="max-w-4xl">
           <Slogan />
         </div>
-      </div>
+      </motion.div>
       {/* Scroll Down Indicator */}
       {isActive && (
         <div

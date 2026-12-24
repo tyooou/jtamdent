@@ -6,22 +6,18 @@ import Section from "./components/Section";
 import MetricSection from "./components/MetricSection";
 import RecentWorksSection from "./components/RecentWorksSection";
 import AboutSection from "./components/AboutSection";
+import CompanyCarousel from "./components/CompanyCarousel";
 import InstagramSection from "./components/InstagramSection";
 import { useEffect } from "react";
+import { scrollToSection } from "./lib/dom";
 
 export default function Home() {
   useEffect(() => {
     const hash = window.location.hash;
     if (hash) {
       const sectionId = hash.substring(1);
-      const element = document.getElementById(sectionId);
-      if (element) {
-        setTimeout(() => {
-          element.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-        }, 100);
+      if (document.getElementById(sectionId)) {
+        setTimeout(() => scrollToSection(sectionId), 100);
       }
     }
   }, []);
@@ -33,6 +29,7 @@ export default function Home() {
           <AboutSection />
         </div>
       </Section>
+      <CompanyCarousel />
       <Section>
         <RecentWorksSection />
       </Section>

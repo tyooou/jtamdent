@@ -22,9 +22,9 @@ describe("Sanity schema", () => {
     expect(problemsFor([...schemaTypes, broken]).join("\n")).toMatch(/doesNotExist/);
   });
 
-  it("defines one document type per former Payload collection", () => {
+  it("defines the expected document types", () => {
     expect(schemaTypes.map((t) => t.name).sort()).toEqual(
-      ["about", "landingVideo", "metric", "photo", "profile", "recentWork", "subscriber", "unsubscribe", "video"].sort(),
+      ["about", "company", "landingVideo", "metric", "photo", "profile", "recentWork", "subscriber", "unsubscribe", "video"].sort(),
     );
     schemaTypes.forEach((t) => expect(t.type).toBe("document"));
   });

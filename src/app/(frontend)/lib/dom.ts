@@ -1,4 +1,5 @@
 import type { SyntheticEvent } from "react";
+import { getSmoothScroll } from "./smoothScroll";
 
 const prevent = (e: SyntheticEvent) => e.preventDefault();
 
@@ -17,6 +18,12 @@ export const protectImage = {
 export function scrollToSection(id: string): boolean {
   const element = document.getElementById(id);
   if (!element) return false;
-  element.scrollIntoView({ behavior: "smooth", block: "start" });
+  const lenis = getSmoothScroll();
+  if (lenis) {
+    // Lenis applies the element's scroll-margin-top itself, like scrollIntoView.
+    lenis.scrollTo(element);
+  } else {
+    element.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   return true;
 }

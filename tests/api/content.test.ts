@@ -11,6 +11,7 @@ vi.mock("@/sanity/lib/client", async () => {
 import { GET as getAbout } from "@/app/api/about/route";
 import { GET as getLandingVideos } from "@/app/api/landing-videos/route";
 import { GET as getMetrics } from "@/app/api/metrics/route";
+import { GET as getCompanies } from "@/app/api/companies/route";
 import { GET as getPhotos } from "@/app/api/photos/route";
 import { GET as getProfile } from "@/app/api/profile/route";
 import { GET as getRecentWorks } from "@/app/api/recent-works/route";
@@ -39,6 +40,7 @@ describe("caching", () => {
       await getAbout(),
       await getProfile(),
       await getMetrics(req("/api/metrics")),
+      await getCompanies(req("/api/companies")),
       await getRecentWorks(req("/api/recent-works")),
       await getLandingVideos(req("/api/landing-videos?type=desktop")),
     ]) {
@@ -177,6 +179,19 @@ describe("GET /api/recent-works", () => {
     expect(all.docs.map((d: { title: string }) => d.title)).toEqual(["Newer video work", "Older image work"]);
     const one = await (await getRecentWorks(req("/api/recent-works?limit=1"))).json();
     expect(one.docs).toHaveLength(1);
+  });
+});
+
+describe("GET /api/companies", () => {
+  it("returns companies with a logo, in display order, respecting limit", async () => {
+    const body = await (await getCompanies(req("/api/companies?limit=50"))).json();
+    expect(body.docs.map((d: { name: string }) => d.name)).toEqual(["Acme Orthodontics", "Beta Dental"]);
+    expect((await (await getCompanies(req("/api/companies?limit=1"))).json()).docs).toHaveLength(1);
+  });
+
+  it("returns empty docs when none exist, so the carousel renders nothing", async () => {
+    sanity.reset([]);
+    expect(await (await getCompanies(req("/api/companies"))).json()).toEqual({ docs: [] });
   });
 });
 
