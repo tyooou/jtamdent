@@ -1,16 +1,14 @@
 import Link from "next/link";
-import React from "react";
+import type { Ref } from "react";
 
 interface LogoProps {
   isScrolled: boolean;
+  ref?: Ref<HTMLAnchorElement>;
 }
 
-export default function Logo({ isScrolled }: LogoProps) {
+export default function Logo({ isScrolled, ref }: LogoProps) {
   return (
-    <Link
-      className={`text-white transition-all duration-300 ease-in-out ${isScrolled ? "text-2xl" : "text-3xl"}`}
-      href="/"
-    >
+    <Link ref={ref} className={`nav-logo ${isScrolled ? "text-2xl" : "text-3xl"}`} href="/">
       <h1 className="font-bold">jtamdent</h1>
     </Link>
   );

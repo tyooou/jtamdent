@@ -63,6 +63,7 @@ export default function VideoGrid({ url, selectedCategory = "All" }: VideoGridPr
                         alt=""
                         fill
                         unoptimized
+                        crossOrigin="anonymous"
                         sizes="(min-width: 640px) 427px, 100vw"
                         className="object-cover"
                       />

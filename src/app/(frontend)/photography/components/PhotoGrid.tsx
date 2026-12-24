@@ -62,7 +62,7 @@ export default function PhotoGrid({ url, selectedCategory = "All" }: PhotoGridPr
             render={{
               // The album supplies src, srcSet, sizes and alt; next/image can't take its layout props.
               // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-              image: (props) => <img {...props} {...protectImage} className="select-none" />,
+              image: (props) => <img {...props} {...protectImage} crossOrigin="anonymous" className="select-none" />,
             }}
           />
           <p className="mt-4 text-center text-sm text-gray-500">
@@ -84,6 +84,7 @@ export default function PhotoGrid({ url, selectedCategory = "All" }: PhotoGridPr
             srcSet={open.srcSet?.map((s) => `${s.src} ${s.width}w`).join(", ")}
             sizes="90vw"
             alt={open.alt}
+            crossOrigin="anonymous"
             className="max-w-[90vw] max-h-[85vh] object-contain select-none"
             {...protectImage}
           />

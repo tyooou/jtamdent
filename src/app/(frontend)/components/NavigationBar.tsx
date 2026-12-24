@@ -1,184 +1,289 @@
 "use client";
 
-import NavigationLink from "./NavigationLink";
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 import Logo from "./Logo";
+import NavigationLink from "./NavigationLink";
 import { scrollToSection } from "../lib/dom";
+import { useLiquidGlass } from "../hooks/useLiquidGlass";
 
+// The bar turns into glass past this scroll offset, and back below it.
+const SCROLL_THRESHOLD = 40;
+const MOBILE_BREAKPOINT = 768;
+
+// Sizes for the two states, in px. The top-of-page heights are the ones the bar always had.
+const TOP_HEIGHT = 112;
+const TOP_HEIGHT_SHORT = 64; // mobile, or a viewport under 700px tall
+const COMPACT_HEIGHT = 56;
+const COMPACT_HEIGHT_MOBILE = 52;
+const PULL_DOWN = 12;
+const PULL_DOWN_MOBILE = 8;
+const MOBILE_INSET = 12; // gap each side of the compact bar on mobile
+// Compact desktop bar: left padding + logo + gap + links + right padding.
+const COMPACT_PAD_LEFT = 22;
+const COMPACT_GAP = 120; // space between the logo and the links
+const COMPACT_PAD_RIGHT = 8;
+const LOGO_TOP_SIZE = 30; // text-3xl
+const LOGO_COMPACT_SIZE = 24; // text-2xl
+
+// WebGL glass material: the library's defaults (refraction, chromatic aberration, Fresnel), a
+// light blur, and a softer shadow. Brightness, saturation and specular boosts wash it out to white.
+// cornerRadius matches the CSS layers' --nav-radius (half the height), so the bar is a capsule.
+const glassConfig = (radius: number) => ({
+  cornerRadius: 30,
+  zRadius: radius,
+  blurAmount: 0.7,
+  refraction: 0.3,
+  shadowOpacity: 0.16,
+  shadowSpread: 14,
+  shadowOffsetY: 4,
+});
+
+// `primary` renders the item as a black pill (the call to action).
+type NavItem = { primary?: boolean } & (
+  { label: string; section: string } | { label: string; href: string }
+);
+const NAV_ITEMS: NavItem[] = [
+  { label: "About", section: "about" },
+  { label: "Testimonials", section: "testimonials" },
+  { label: "Photography", href: "/photography" },
+  { label: "Videography", href: "/videography" },
+  { label: "Contact", section: "contact", primary: true },
+];
 
 export default function NavigationBar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const reduceMotion = useReducedMotion();
+  const isHome = pathname === "/" || pathname === "";
+
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isSmallHeight, setIsSmallHeight] = useState(false);
-  const pathname = usePathname();
-  const router = useRouter();
+  const [compactWidth, setCompactWidth] = useState(0);
 
-  const handleToClick = (url: string) => {
+  const navRef = useRef<HTMLElement>(null);
+  const logoRef = useRef<HTMLAnchorElement>(null);
+  const linksRef = useRef<HTMLUListElement>(null);
+
+  // Pages without the landing video have nothing to sit transparently over.
+  const compact = scrolled || !isHome;
+  const radius = (isMobile ? COMPACT_HEIGHT_MOBILE : COMPACT_HEIGHT) / 2;
+  const glass = useLiquidGlass(navRef, glassConfig(radius));
+
+  const handleToClick = (section: string) => {
     setMobileMenuOpen(false);
-    if (pathname === "/" || pathname === "") {
-      scrollToSection(url);
-    } else {
-      router.push("/");
-      // The home page renders after navigation; retry for a few frames until the section exists.
-      let attempts = 0;
-      const tryScroll = () => {
-        const element = document.getElementById(url);
-        if (element && element.offsetTop > 0) {
-          scrollToSection(url);
-        } else if (attempts < 20) {
-          attempts++;
-          requestAnimationFrame(tryScroll);
-        }
-      };
-      setTimeout(() => {
-        setIsMobile(window.innerWidth < 768);
-        setScrolled(window.scrollY >= 40);
-        tryScroll();
-      }, 350);
+    if (isHome) {
+      scrollToSection(section);
+      return;
     }
+    router.push("/");
+    // The home page renders after navigation; retry for a few frames until the section exists.
+    let attempts = 0;
+    const tryScroll = () => {
+      const element = document.getElementById(section);
+      if (element && element.offsetTop > 0) {
+        scrollToSection(section);
+      } else if (attempts < 20) {
+        attempts++;
+        requestAnimationFrame(tryScroll);
+      }
+    };
+    setTimeout(tryScroll, 350);
   };
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY >= 40);
-    };
-    
+  // Measure the compact desktop width from the content, so the bar hugs its items.
+  const measure = useCallback(() => {
+    const logo = logoRef.current;
+    const links = linksRef.current;
+    if (!logo || !links || links.offsetWidth === 0) return;
+    // Text width scales with font size, so this holds whatever size the logo is mid-animation.
+    const fontSize =
+      parseFloat(getComputedStyle(logo).fontSize) || LOGO_TOP_SIZE;
+    const logoWidth = (logo.offsetWidth / fontSize) * LOGO_COMPACT_SIZE;
+    setCompactWidth(
+      Math.ceil(
+        COMPACT_PAD_LEFT +
+          logoWidth +
+          COMPACT_GAP +
+          links.offsetWidth +
+          COMPACT_PAD_RIGHT,
+      ),
+    );
+  }, []);
+
+  useLayoutEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
       setIsSmallHeight(window.innerHeight < 700);
-
-      if (window.innerWidth >= 768) {
-        setMobileMenuOpen(false);
-      }
+      if (window.innerWidth >= MOBILE_BREAKPOINT) setMobileMenuOpen(false);
+      setScrolled(window.scrollY >= SCROLL_THRESHOLD);
+      measure();
     };
-
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (mobileMenuOpen && !target.closest('nav')) {
-        setMobileMenuOpen(false);
-      }
-    };
-
     handleResize();
-    
-    window.addEventListener("scroll", handleScroll);
+    document.fonts?.ready.then(measure);
     window.addEventListener("resize", handleResize);
-    document.addEventListener("click", handleClickOutside);
-    
+    return () => window.removeEventListener("resize", handleResize);
+  }, [measure]);
+
+  useEffect(() => {
+    let frame = 0;
+    const handleScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setScrolled(window.scrollY >= SCROLL_THRESHOLD);
+      });
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!navRef.current?.contains(event.target as Node))
+        setMobileMenuOpen(false);
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    document.addEventListener("click", handleClickOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
       document.removeEventListener("click", handleClickOutside);
+      document.removeEventListener("keydown", handleKey);
     };
   }, [mobileMenuOpen]);
 
+  const topHeight = isMobile || isSmallHeight ? TOP_HEIGHT_SHORT : TOP_HEIGHT;
+  const height = compact
+    ? isMobile
+      ? COMPACT_HEIGHT_MOBILE
+      : COMPACT_HEIGHT
+    : topHeight;
+  const width = !compact
+    ? "100%"
+    : isMobile
+      ? `calc(100% - ${MOBILE_INSET * 2}px)`
+      : compactWidth
+        ? `${compactWidth}px`
+        : "100%";
+  const pullDown = compact ? (isMobile ? PULL_DOWN_MOBILE : PULL_DOWN) : 0;
+
+  const renderItem = (item: NavItem, baseClassName: string) => {
+    const className = item.primary
+      ? `${baseClassName} nav-pill-primary`
+      : baseClassName;
+    return "section" in item ? (
+      <button
+        type="button"
+        onClick={() => handleToClick(item.section)}
+        className={className}
+      >
+        {item.label}
+      </button>
+    ) : (
+      <NavigationLink
+        text={item.label}
+        href={item.href}
+        className={className}
+        current={pathname === item.href}
+        newPage
+        onClick={() => setMobileMenuOpen(false)}
+      />
+    );
+  };
+
   return (
-    <div className="site-navbar-wrapper h-16 md:h-28">
+    <>
+      <div className="site-navbar-wrapper h-16 md:h-28" aria-hidden="true" />
       <nav
-        className="site-navbar bg-black fixed top-0 left-0 w-full z-50 transition-all duration-200"
+        ref={navRef}
+        aria-label="Main"
+        className={`site-navbar fixed inset-x-0 top-0 mx-auto z-50 flex items-center justify-between ${
+          compact
+            ? isMobile
+              ? "pl-[18px] pr-1.5"
+              : "pl-[22px] pr-2"
+            : "px-4 md:px-12"
+        }`}
+        data-compact={compact || undefined}
+        data-glass={glass}
         style={{
-          width: "100%",
-          height: scrolled || isMobile || isSmallHeight ? "64px" : "112px",
-          transition: "height 0.2s",
+          width,
+          height,
+          transform: `translateY(${pullDown}px)`,
+          ["--nav-radius" as string]: `${radius}px`,
         }}
       >
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(to bottom, rgba(0,0,0,1), rgba(0,0,0,0))",
-            width: "100%",
-            height: "100%",
-            zIndex: 1,
-          }}
-        ></div>
-        <div className="flex px-4 md:px-12 h-full items-center relative z-10">
-          <Logo isScrolled={scrolled} />
-          
-          {/* Desktop Menu */}
-          <ul className="hidden md:flex space-x-6 justify-center items-center h-full relative z-10 ml-auto">
-            <li>
-              <button
-                onClick={() => handleToClick("about")}
-                className="text-white hover:text-gray-300 cursor-pointer"
-              >
-                about
-              </button>
-            </li>
-            <li>
-              <button
-                onClick={() => handleToClick("contact")}
-                className="text-white hover:text-gray-300 cursor-pointer"
-              >
-                contact
-              </button>
-            </li>
-            <li>
-              <NavigationLink text="photography" href="/photography" />
-            </li>
-            <li>
-              <NavigationLink text="videography" href="/videography" />
-            </li>
-          </ul>
+        <span className="nav-layer nav-veil" aria-hidden="true" />
 
-          {/* Mobile Menu Button */}
-          <button
-            className="md:hidden ml-auto text-white p-3 relative z-20 cursor-pointer focus:outline-none rounded"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle mobile menu"
-            aria-expanded={mobileMenuOpen}
-          >
-            <div className={`w-6 h-0.5 bg-white mb-1.5 transition-all duration-300 ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`}></div>
-            <div className={`w-6 h-0.5 bg-white mb-1.5 transition-all duration-300 ${mobileMenuOpen ? 'opacity-0' : ''}`}></div>
-            <div className={`w-6 h-0.5 bg-white transition-all duration-300 ${mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''}`}></div>
-          </button>
-        </div>
+        <Logo ref={logoRef} isScrolled={compact} />
 
-        {/* Mobile Menu */}
-        <div
-          className={`md:hidden absolute top-full left-0 w-full bg-black border-t border-gray-800 transition-all duration-300 ease-in-out ${
-            mobileMenuOpen 
-              ? 'opacity-100 translate-y-0 visible' 
-              : 'opacity-0 -translate-y-4 invisible'
-          }`}
+        <ul ref={linksRef} className="hidden md:flex items-center gap-1.5">
+          {NAV_ITEMS.map((item) => (
+            // Set the call to action apart from the plain links.
+            <li key={item.label} className={item.primary ? "ml-16" : undefined}>
+              {renderItem(item, "nav-pill")}
+            </li>
+          ))}
+        </ul>
+
+        <button
+          type="button"
+          className="nav-pill nav-burger md:hidden"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-menu"
+          data-open={mobileMenuOpen || undefined}
         >
-          <div className="flex flex-col space-y-2 p-6 pb-8">
-            <button
-              onClick={() => handleToClick("about")}
-              className="text-white hover:text-gray-300 active:text-gray-400 cursor-pointer text-left py-4 text-lg font-medium transition-colors duration-200 border-b border-gray-800 border-opacity-50"
+          <i />
+          <i />
+          <i />
+        </button>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              key="mobile-menu"
+              id="mobile-menu"
+              className={`nav-menu md:hidden ${compact ? "inset-x-0" : "inset-x-3"}`}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={
+                reduceMotion
+                  ? { duration: 0.15, ease: "linear" }
+                  : {
+                      duration: 0.25,
+                      ease: [0.32, 0.72, 0, 1],
+                      opacity: { duration: 0.25, ease: [0, 0, 0.2, 1] },
+                    }
+              }
             >
-              about
-            </button>
-            <button
-              onClick={() => handleToClick("contact")}
-              className="text-white hover:text-gray-300 active:text-gray-400 cursor-pointer text-left py-4 text-lg font-medium transition-colors duration-200 border-b border-gray-800 border-opacity-50"
-            >
-              contact
-            </button>
-            <div className="py-4 border-b border-gray-800 border-opacity-50">
-              <NavigationLink 
-                text="photography" 
-                href="/photography" 
-                onClick={() => {
-                  if (pathname === "/photography") setMobileMenuOpen(false);
-                }}
-              />
-            </div>
-            <div className="py-4">
-              <NavigationLink 
-                text="videography" 
-                href="/videography" 
-                onClick={() => {
-                  if (pathname === "/videography") setMobileMenuOpen(false);
-                }}
-              />
-            </div>
-          </div>
-        </div>
+              {NAV_ITEMS.map((item) => (
+                <div key={item.label}>
+                  {renderItem(item, "nav-pill nav-menu-item")}
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
-    </div>
+    </>
   );
 }

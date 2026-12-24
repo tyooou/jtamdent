@@ -8,3 +8,217 @@ body.landing-loading .site-navbar-wrapper,
 body.landing-loading .site-navbar {
   display: none;
 }
+
+/* In the components layer so Tailwind utilities (md:hidden on the menu button) override it. */
+@layer components {
+  /*
+   * Navigation bar (NavigationBar.tsx). Two states:
+   * - top of the home page: transparent, full width, white text over the landing video;
+   * - compact (data-compact): a liquid-glass capsule, narrower, pulled down, black text.
+   * The glass itself is a WebGL canvas that @ybouane/liquidglass injects as the bar's first child;
+   * data-glass is the library's status. Until it is "ready" (or if it "failed") the compact bar is
+   * solid white; when it is ready the glass fades in as the white fades down to a light tint.
+   * Width and height animate (not transforms) because the library reads the bar's real size.
+   * The bar is position: fixed, so this reflows only the bar, not the page.
+   */
+  .site-navbar {
+    --nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --nav-ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --nav-morph: 500ms;
+    --nav-fade: 300ms;
+    --nav-hover: 150ms;
+    --nav-press: 100ms;
+    --nav-fg: #ffffff;
+    --nav-pill: rgb(255 255 255 / 0.12);
+    --nav-pill-hover: rgb(255 255 255 / 0.22);
+    --nav-pill-active: rgb(255 255 255 / 0.3);
+    --nav-veil: 0.12;
+
+    color: var(--nav-fg);
+    transition:
+      width var(--nav-morph) var(--nav-ease),
+      height var(--nav-morph) var(--nav-ease),
+      padding var(--nav-morph) var(--nav-ease),
+      transform var(--nav-morph) var(--nav-ease),
+      color var(--nav-fade) var(--nav-ease-out);
+  }
+  .site-navbar[data-compact] {
+    --nav-fg: #0a0a0a;
+    --nav-pill: rgb(10 10 10 / 0.05);
+    --nav-pill-hover: rgb(10 10 10 / 0.09);
+    --nav-pill-active: rgb(10 10 10 / 0.14);
+  }
+  .site-navbar > * {
+    position: relative;
+  }
+  .site-navbar > canvas {
+    opacity: 0;
+    transition: opacity var(--nav-fade) var(--nav-ease-out);
+  }
+  .site-navbar[data-compact][data-glass="ready"] > canvas {
+    opacity: 1;
+  }
+
+  .site-navbar > .nav-layer {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--nav-radius);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .nav-veil {
+    background: #ffffff;
+    transition: opacity var(--nav-fade) var(--nav-ease-out);
+  }
+  .site-navbar[data-compact] > .nav-veil {
+    opacity: 1;
+  }
+  .site-navbar[data-compact][data-glass="ready"] > .nav-veil {
+    opacity: var(--nav-veil);
+  }
+
+  .nav-logo {
+    color: inherit;
+    border-radius: 6px;
+    transition: font-size var(--nav-morph) var(--nav-ease);
+  }
+  .nav-logo:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  .nav-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    color: inherit;
+    cursor: pointer;
+    background-color: var(--nav-pill);
+    transition:
+      background-color var(--nav-hover) var(--nav-ease-out),
+      transform var(--nav-press) var(--nav-ease-out);
+  }
+  .nav-pill:hover {
+    background-color: var(--nav-pill-hover);
+  }
+  /* "Goes to another page" arrow on Photography and Videography. It nudges toward its corner on hover. */
+  .nav-arrow {
+    flex: none;
+    margin-left: 4px;
+    /* Grey: the label colour at 55%, so it is light grey over the video and mid grey on glass
+       (#0A0A0A at 55% on white is about 4.5:1). */
+    opacity: 0.55;
+    /* Centred on the capitals: flex centring leaves the arrow 0.6px high at 15px (measured). */
+    transform: translateY(0.04em);
+    transition: transform var(--nav-hover) var(--nav-ease-out);
+  }
+  .nav-pill:hover .nav-arrow {
+    transform: translate(1.5px, calc(0.04em - 1.5px));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-pill:hover .nav-arrow {
+      transform: translateY(0.04em);
+    }
+  }
+  .nav-pill:active {
+    background-color: var(--nav-pill-active);
+    transform: scale(0.97);
+  }
+  .nav-pill:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  @supports (corner-shape: squircle) {
+    .nav-pill,
+    .nav-menu {
+      corner-shape: squircle;
+    }
+  }
+
+  .nav-burger {
+    position: relative;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 20px;
+  }
+  .nav-burger i {
+    position: absolute;
+    left: 12px;
+    width: 16px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    transition:
+      transform 250ms var(--nav-ease),
+      opacity 250ms var(--nav-ease-out);
+  }
+  .nav-burger i:nth-child(1) { transform: translateY(-5px); }
+  .nav-burger i:nth-child(3) { transform: translateY(5px); }
+  .nav-burger[data-open] i:nth-child(1) { transform: rotate(45deg); }
+  .nav-burger[data-open] i:nth-child(2) { opacity: 0; }
+  .nav-burger[data-open] i:nth-child(3) { transform: rotate(-45deg); }
+
+  .site-navbar > .nav-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    display: grid;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 24px;
+    color: #0a0a0a;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.66));
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 0 0 1px rgb(255 255 255 / 0.5),
+      0 10px 30px rgb(0 0 0 / 0.14);
+  }
+  .nav-menu-item {
+    --nav-pill: rgb(10 10 10 / 0.04);
+    --nav-pill-hover: rgb(10 10 10 / 0.08);
+    --nav-pill-active: rgb(10 10 10 / 0.12);
+    width: 100%;
+    height: 48px;
+    padding: 0 16px;
+    border-radius: 16px;
+    font-size: 17px;
+  }
+  /* The Contact call to action: black in both bar states and in the mobile menu.
+     After .nav-menu-item so its colours win there too. */
+  .nav-pill-primary {
+    --nav-pill: #0a0a0a;
+    --nav-pill-hover: #27272a;
+    --nav-pill-active: #3f3f46;
+    color: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* No movement: size and position snap, only the glass and the text colour fade. */
+    .site-navbar {
+      transition: color 150ms linear;
+    }
+    .site-navbar > canvas,
+    .site-navbar > .nav-layer {
+      transition: opacity 150ms linear;
+    }
+    .nav-logo,
+    .nav-burger i {
+      transition: none;
+    }
+    .nav-pill {
+      transition: background-color 150ms linear;
+    }
+    .nav-pill:active {
+      transform: none;
+    }
+  }
+}

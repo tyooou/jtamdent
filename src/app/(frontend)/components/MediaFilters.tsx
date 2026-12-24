@@ -8,7 +8,7 @@ type MediaFiltersProps = {
 
 export default function MediaFilters({ categories, selectedCategory, onCategoryChange }: MediaFiltersProps) {
   return (
-    <div className="sticky top-16 bg-white py-4 z-20 border-b border-gray-100">
+    <div className="sticky top-16 md:top-20 bg-white py-4 z-20 border-b border-gray-100">
       <div className="flex items-center gap-3 w-full md:w-auto md:text-sm">
         <span className="text-md md:text-sm text-gray-600">Show</span>
         <div className="flex flex-1 md:flex-none gap-3 md:gap-2">

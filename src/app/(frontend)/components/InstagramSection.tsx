@@ -45,6 +45,7 @@ export default function InstagramSection() {
         <img
           src="https://embedsocial.com/cdn/icon/embedsocial-logo.webp"
           alt="EmbedSocial"
+          crossOrigin="anonymous"
         />
         <div className="es-widget-branding-text">Instagram widget</div>
       </a>

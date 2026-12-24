@@ -148,6 +148,7 @@ export default function RecentWorksSection() {
                   project.mimeType?.startsWith('video') ? (
                     <video
                       src={project.url}
+                      crossOrigin="anonymous"
                       className="absolute inset-0 w-full h-full object-cover"
                       controls={false}
                       muted
@@ -249,6 +250,7 @@ export default function RecentWorksSection() {
             <video
               key={open.url}
               src={open.url}
+              crossOrigin="anonymous"
               className="max-h-[85vh] max-w-[90vw] w-auto h-auto object-contain bg-black"
               controls
               autoPlay
@@ -262,6 +264,7 @@ export default function RecentWorksSection() {
             <img
               src={open.url}
               alt={open.title}
+              crossOrigin="anonymous"
               className="max-h-[85vh] max-w-[90vw] w-auto h-auto object-contain select-none"
               {...protectImage}
             />
