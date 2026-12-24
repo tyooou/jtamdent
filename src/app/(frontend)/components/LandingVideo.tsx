@@ -149,6 +149,9 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
         <motion.video
           key={videoUrl}
           style={{ y: videoY }}
+          // The navbar buttons' glass draws this into a canvas (usePillGlass), which needs CORS.
+          crossOrigin="anonymous"
+          data-landing-video
           autoPlay
           loop
           muted

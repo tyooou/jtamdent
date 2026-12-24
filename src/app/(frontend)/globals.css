@@ -71,11 +71,49 @@ body.landing-loading .site-navbar {
       transform var(--nav-morph) var(--nav-ease),
       color var(--nav-fade) var(--nav-ease-out);
   }
+  /* Compact bar: the buttons are solid (Contact stays solid black, see .nav-pill-primary). */
   .site-navbar[data-compact] {
     --nav-fg: #0a0a0a;
-    --nav-pill: rgb(10 10 10 / 0.05);
-    --nav-pill-hover: rgb(10 10 10 / 0.09);
-    --nav-pill-active: rgb(10 10 10 / 0.14);
+    --nav-pill: #ededef;
+    --nav-pill-hover: #e4e4e7;
+    --nav-pill-active: #d9d9dc;
+  }
+
+  /*
+   * At the top of the home page the buttons are WebGL liquid glass (usePillGlass): the library
+   * injects a canvas as each button's first child. It paints below the button's own background,
+   * so the background clears to let the glass show, keeping a light tint for hover and press.
+   * Until the glass is ready (data-pill-glass) the buttons keep a plain white tint.
+   */
+  .site-navbar > .nav-pill > canvas {
+    opacity: 0;
+    transition: opacity var(--nav-fade) var(--nav-ease-out);
+  }
+  .site-navbar:not([data-compact])[data-pill-glass="ready"] > .nav-pill > canvas {
+    opacity: 1;
+  }
+  .site-navbar:not([data-compact])[data-pill-glass="ready"] {
+    --nav-pill: transparent;
+    --nav-pill-hover: rgb(255 255 255 / 0.1);
+    --nav-pill-active: rgb(255 255 255 / 0.18);
+  }
+  /* Contact: dark liquid glass at the top (darker material plus a dark tint). */
+  .site-navbar:not([data-compact])[data-pill-glass="ready"] > .nav-pill-primary {
+    --nav-pill: rgb(0 0 0 / 0.35);
+    --nav-pill-hover: rgb(0 0 0 / 0.5);
+    --nav-pill-active: rgb(0 0 0 / 0.6);
+  }
+  /* The video mirror the button glass refracts. The library draws it; it is never displayed. */
+  .site-navbar > .nav-mirror {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .site-navbar > .nav-logo {
+    margin-right: auto;
   }
   .site-navbar > * {
     position: relative;
@@ -168,6 +206,10 @@ body.landing-loading .site-navbar {
     .nav-menu {
       corner-shape: squircle;
     }
+    /* Over the video the WebGL glass is a capsule, so the hover tint must be one too. */
+    .site-navbar:not([data-compact])[data-pill-glass="ready"] > .nav-pill {
+      corner-shape: round;
+    }
   }
 
   .nav-burger {
@@ -189,19 +231,20 @@ body.landing-loading .site-navbar {
       transform 250ms var(--nav-ease),
       opacity 250ms var(--nav-ease-out);
   }
-  .nav-burger i:nth-child(1) {
+  /* nth-of-type, not nth-child: the glass library inserts a canvas as the button's first child. */
+  .nav-burger i:nth-of-type(1) {
     transform: translateY(-5px);
   }
-  .nav-burger i:nth-child(3) {
+  .nav-burger i:nth-of-type(3) {
     transform: translateY(5px);
   }
-  .nav-burger[data-open] i:nth-child(1) {
+  .nav-burger[data-open] i:nth-of-type(1) {
     transform: rotate(45deg);
   }
-  .nav-burger[data-open] i:nth-child(2) {
+  .nav-burger[data-open] i:nth-of-type(2) {
     opacity: 0;
   }
-  .nav-burger[data-open] i:nth-child(3) {
+  .nav-burger[data-open] i:nth-of-type(3) {
     transform: rotate(-45deg);
   }
 
@@ -246,6 +289,9 @@ body.landing-loading .site-navbar {
 
   @media (prefers-reduced-motion: reduce) {
     /* No movement: size and position snap, only the glass and the text colour fade. */
+    .site-navbar > .nav-pill > canvas {
+      transition: opacity 150ms linear;
+    }
     .site-navbar {
       transition: color 150ms linear;
     }

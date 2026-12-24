@@ -14,6 +14,7 @@ import Logo from "./Logo";
 import NavigationLink from "./NavigationLink";
 import { scrollToSection } from "../lib/dom";
 import { useLiquidGlass } from "../hooks/useLiquidGlass";
+import { usePillGlass } from "../hooks/usePillGlass";
 
 // The bar turns into glass past this scroll offset, and back below it.
 const SCROLL_THRESHOLD = 40;
@@ -73,12 +74,18 @@ export default function NavigationBar() {
 
   const navRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
-  const linksRef = useRef<HTMLUListElement>(null);
+  const mirrorRef = useRef<HTMLCanvasElement>(null);
 
   // Pages without the landing video have nothing to sit transparently over.
   const compact = scrolled || !isHome;
   const radius = (isMobile ? COMPACT_HEIGHT_MOBILE : COMPACT_HEIGHT) / 2;
   const glass = useLiquidGlass(navRef, glassConfig(radius));
+  // The buttons are liquid glass over the landing video, and solid once the bar is compact.
+  const pillGlass = usePillGlass(navRef, mirrorRef, {
+    enabled: isHome,
+    atTop: !compact,
+    layoutKey: isMobile ? "mobile" : "desktop",
+  });
 
   const handleToClick = (section: string) => {
     setMobileMenuOpen(false);
@@ -104,8 +111,12 @@ export default function NavigationBar() {
   // Measure the compact desktop width from the content, so the bar hugs its items.
   const measure = useCallback(() => {
     const logo = logoRef.current;
-    const links = linksRef.current;
-    if (!logo || !links || links.offsetWidth === 0) return;
+    const pills = navRef.current?.querySelectorAll<HTMLElement>(":scope > .nav-pill:not(.nav-burger)");
+    if (!logo || !pills?.length || pills[0].offsetWidth === 0) return;
+    // From the first button's left edge to the last one's right edge (offsets ignore transforms).
+    const first = pills[0];
+    const last = pills[pills.length - 1];
+    const linksWidth = last.offsetLeft + last.offsetWidth - first.offsetLeft;
     // Text width scales with font size, so this holds whatever size the logo is mid-animation.
     const fontSize =
       parseFloat(getComputedStyle(logo).fontSize) || LOGO_TOP_SIZE;
@@ -115,7 +126,7 @@ export default function NavigationBar() {
         COMPACT_PAD_LEFT +
           logoWidth +
           COMPACT_GAP +
-          links.offsetWidth +
+          linksWidth +
           COMPACT_PAD_RIGHT,
       ),
     );
@@ -183,12 +194,13 @@ export default function NavigationBar() {
         : "100%";
   const pullDown = compact ? (isMobile ? PULL_DOWN_MOBILE : PULL_DOWN) : 0;
 
-  const renderItem = (item: NavItem, baseClassName: string) => {
+  const renderItem = (item: NavItem, baseClassName: string, key?: string) => {
     const className = item.primary
       ? `${baseClassName} nav-pill-primary`
       : baseClassName;
     return "section" in item ? (
       <button
+        key={key}
         type="button"
         onClick={() => handleToClick(item.section)}
         className={className}
@@ -197,6 +209,7 @@ export default function NavigationBar() {
       </button>
     ) : (
       <NavigationLink
+        key={key}
         text={item.label}
         href={item.href}
         className={className}
@@ -213,7 +226,7 @@ export default function NavigationBar() {
       <nav
         ref={navRef}
         aria-label="Main"
-        className={`site-navbar fixed inset-x-0 top-0 mx-auto z-50 flex items-center justify-between ${
+        className={`site-navbar fixed inset-x-0 top-0 mx-auto z-50 flex items-center gap-1.5 ${
           compact
             ? isMobile
               ? "pl-[18px] pr-1.5"
@@ -222,6 +235,7 @@ export default function NavigationBar() {
         }`}
         data-compact={compact || undefined}
         data-glass={glass}
+        data-pill-glass={isHome ? pillGlass : undefined}
         style={{
           width,
           height,
@@ -230,17 +244,22 @@ export default function NavigationBar() {
         }}
       >
         <span className="nav-layer nav-veil" aria-hidden="true" />
+        {/* What the buttons' glass refracts at the top of the home page: usePillGlass paints the
+            landing video behind the bar into it every frame. Never shown itself. */}
+        {isHome && <canvas ref={mirrorRef} className="nav-mirror" aria-hidden="true" />}
 
         <Logo ref={logoRef} isScrolled={compact} />
 
-        <ul ref={linksRef} className="hidden md:flex items-center gap-1.5">
-          {NAV_ITEMS.map((item) => (
-            // Set the call to action apart from the plain links.
-            <li key={item.label} className={item.primary ? "ml-16" : undefined}>
-              {renderItem(item, "nav-pill")}
-            </li>
-          ))}
-        </ul>
+        {/* Direct children of <nav> (no list wrapper): the glass library needs each button to be
+            a child of its root. The call to action is set apart with extra space. */}
+        {NAV_ITEMS.map((item) =>
+          renderItem(
+            item,
+            // Written out in full so Tailwind's class scanner sees each class.
+            item.primary ? "nav-pill hidden md:inline-flex ml-16" : "nav-pill hidden md:inline-flex",
+            item.label,
+          ),
+        )}
 
         <button
           type="button"
