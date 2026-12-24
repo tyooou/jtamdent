@@ -1,158 +1,89 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import Image from "next/image";
+import { vimeoEmbedUrl } from "@/lib/vimeo";
+import { filterByCategory, usePagedMedia } from "../../hooks/usePagedMedia";
 
-const videoGalleryCache: Record<string, VideoGalleryProps[]> = {};
-
-type VideoGalleryProps = {
+type Video = {
   id: string;
-  title: string;
-  description?: string;
-  url: string;
+  title: string | null;
+  description?: string | null;
   category: string;
   vimeoUrl: string;
   aspectRatio?: "16:9" | "9:16";
+  thumbnailUrl?: string | null;
 };
 
-type VideoGridComponentProps = {
+type VideoGridProps = {
   url: string;
   selectedCategory?: string;
 };
 
-export default function VideoGrid({
-  url,
-  selectedCategory = "All",
-}: VideoGridComponentProps) {
-  const [videos, setVideos] = useState<VideoGalleryProps[]>([]);
-  const [filteredVideos, setFilteredVideos] = useState<VideoGalleryProps[]>([]);
-
-  useEffect(() => {
-    const fetchAllGalleryData = async () => {
-      if (videoGalleryCache[url]) {
-        setVideos(videoGalleryCache[url]);
-        return;
-      }
-      try {
-        let allVideos: VideoGalleryProps[] = [];
-        let currentPage = 1;
-        let hasNextPage = true;
-        while (hasNextPage) {
-          const urlWithPage = url.includes("?")
-            ? `${url}&page=${currentPage}`
-            : `${url}?page=${currentPage}`;
-          const response = await fetch(urlWithPage);
-          const data = await response.json();
-          const videoData = data.docs || data.videos || data || [];
-          if (videoData.length > 0) {
-            allVideos = [...allVideos, ...videoData];
-            currentPage++;
-            hasNextPage = Boolean(data.hasNextPage);
-          } else {
-            hasNextPage = false;
-          }
-          if (currentPage > 50) break;
-        }
-        videoGalleryCache[url] = allVideos;
-        setVideos(allVideos);
-      } catch (error) {
-        console.error("Error fetching video gallery data:", error);
-      }
-    };
-    if (url) fetchAllGalleryData();
-  }, [url]);
-
-  useEffect(() => {
-    let filtered = videos;
-    if (selectedCategory && selectedCategory !== "All") {
-      const filterCategory = selectedCategory.toLowerCase();
-      filtered = videos.filter((video) => {
-        const videoCategory = video.category.toLowerCase();
-        return videoCategory.includes(filterCategory);
-      });
-    }
-    setFilteredVideos(filtered);
-  }, [videos, selectedCategory]);
-
-  const getVimeoEmbedUrl = (url: string) => {
-    // Extract Vimeo video ID from various URL formats
-    const match = url.match(
-      /(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/
-    );
-    return match 
-      ? `https://player.vimeo.com/video/${match[1]}?title=0&byline=0&portrait=0&badge=0&autopause=0&player_id=0&app_id=58479`
-      : url;
-  };
-
-  const getAspectRatioPadding = (ratio?: "16:9" | "9:16") => {
-    if (ratio === "9:16") return "177.78%"; // 9:16 vertical
-    return "56.25%"; // 16:9 horizontal (default)
-  };
+export default function VideoGrid({ url, selectedCategory = "All" }: VideoGridProps) {
+  const videos = usePagedMedia<Video>(url);
+  const filtered = useMemo(() => filterByCategory(videos ?? [], selectedCategory), [videos, selectedCategory]);
+  // Each Vimeo player is a heavy iframe, so show a thumbnail and load the player on click.
+  const [playing, setPlaying] = useState<Set<string>>(() => new Set());
 
   return (
     <div className="mt-4 md:mt-6 mb-16">
-      {videos.length === 0 && (
-        <div className="text-center text-gray-500 py-12 md:py-16">
-          <div className="text-lg md:text-xl">Loading videos...</div>
-        </div>
+      {videos === null && <p className="text-center text-gray-500 py-12 md:py-16 text-lg md:text-xl">Loading videos...</p>}
+      {videos !== null && filtered.length === 0 && (
+        <p className="text-center text-gray-500 py-12 md:py-16 text-lg md:text-xl">No videos found for the selected category.</p>
       )}
-      {videos.length > 0 && filteredVideos.length === 0 && (
-        <div className="text-center text-gray-500 py-12 md:py-16">
-          <div className="text-lg md:text-xl">
-            No videos found for the selected category.
-          </div>
-        </div>
-      )}
-      {filteredVideos.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-6 items-start">
-          {filteredVideos.map((vid) => {
-            const isVertical = vid.aspectRatio === "9:16";
-
-            return (
+      {filtered.length > 0 && (
+        <>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-6 items-start">
+            {filtered.map((vid) => (
               <div
                 key={vid.id}
-                className="video-card bg-black rounded-lg overflow-hidden"
-                style={{
-                  aspectRatio: isVertical ? "9 / 16" : "16 / 9",
-                  flexShrink: 0,
-                }}
+                className="w-full sm:w-auto sm:h-[240px] shrink-0 bg-black rounded-lg overflow-hidden"
+                style={{ aspectRatio: vid.aspectRatio === "9:16" ? "9 / 16" : "16 / 9" }}
               >
-                <iframe
-                  src={getVimeoEmbedUrl(vid.vimeoUrl)}
-                  frameBorder="0"
-                  allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    border: 0,
-                  }}
-                  title={vid.title || "Vimeo video"}
-                  loading="lazy"
-                />
+                {playing.has(vid.id) ? (
+                  <iframe
+                    src={vimeoEmbedUrl(vid.vimeoUrl, { autoplay: true })}
+                    allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                    className="w-full h-full border-0"
+                    title={vid.title || "Vimeo video"}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPlaying((prev) => new Set(prev).add(vid.id))}
+                    className="group relative block w-full h-full cursor-pointer"
+                    aria-label={`Play ${vid.title || "video"}`}
+                  >
+                    {vid.thumbnailUrl && (
+                      <Image
+                        src={vid.thumbnailUrl}
+                        alt=""
+                        fill
+                        unoptimized
+                        sizes="(min-width: 640px) 427px, 100vw"
+                        className="object-cover"
+                      />
+                    )}
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-colors">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/70 text-white group-hover:scale-110 transition-transform">
+                        <svg className="ml-1 h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+                )}
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+          <p className="mt-4 text-center text-sm text-gray-500">
+            Displaying {filtered.length} of {videos?.length} videos
+          </p>
+        </>
       )}
-      {filteredVideos.length > 0 && (
-        <div className="mt-4 text-center text-sm text-gray-500">
-          Displaying {filteredVideos.length} of {videos.length} videos
-        </div>
-      )}
-      <style jsx>{`
-        .video-card {
-          width: 100%;
-          height: auto;
-        }
-
-        @media (min-width: 640px) {
-          .video-card {
-            height: 240px;
-            width: auto;
-          }
-        }
-      `}</style>
     </div>
   );
 }

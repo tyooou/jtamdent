@@ -11,6 +11,10 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
   const [isVideoReady, setIsVideoReady] = useState(false);
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(true);
+  // The layout mounts this on every route. Don't fetch or download the video (several MB)
+  // until the home page has actually been shown; after that, keep it so it resumes instantly.
+  const [hasBeenActive, setHasBeenActive] = useState(isActive);
+  if (isActive && !hasBeenActive) setHasBeenActive(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -21,14 +25,11 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    
+    if (!hasBeenActive) return;
+
     const type = isMobile ? "mobile" : "desktop";
     // Bump the version to force every visitor onto the current video immediately.
     const cacheKey = `landing-video-url-v3-${type}`;
-    for (const oldKey of [`landing-video-url-${type}`, `landing-video-url-v2-${type}`]) {
-      localStorage.removeItem(oldKey);
-    }
 
     (async () => {
       setIsVideoReady(false);
@@ -41,11 +42,7 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
         const res = await fetch(`/api/landing-videos?type=${type}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        let fileUrl: string | null = data.docs?.[0]?.url || null;
-
-        if (fileUrl && !fileUrl.startsWith("http")) {
-          fileUrl = `${window.location.origin}${fileUrl}`;
-        }
+        const fileUrl: string | null = data.docs?.[0]?.url || null;
 
         if (fileUrl) {
           localStorage.setItem(cacheKey, fileUrl);
@@ -65,7 +62,7 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
         }
       }
     })();
-  }, [isMobile]);
+  }, [isMobile, hasBeenActive]);
 
   useEffect(() => {
     const handleScroll = () => setShowScroll(window.scrollY < 200);
@@ -73,8 +70,8 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Lock page scrolling behind the loading splash, but only while the home page is showing.
   useEffect(() => {
-    if (typeof document === "undefined") return;
     if (!isActive) {
       document.body.style.overflow = "";
       return;
@@ -87,10 +84,13 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
       };
     }
     document.body.style.overflow = "";
-  }, [isVideoReady]);
+  }, [isActive, isVideoReady]);
 
   useEffect(() => {
     if (!isVideoReady) {
+      // Re-show the splash when a different video (desktop ↔ mobile) starts loading. Runs only
+      // when readiness flips, so it can't cascade.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowLoadingOverlay(true);
       return;
     }
@@ -103,7 +103,6 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   }, [isVideoReady]);
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
     if (isActive && showLoadingOverlay) {
       document.body.classList.add("landing-loading");
       return () => document.body.classList.remove("landing-loading");

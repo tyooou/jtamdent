@@ -1,14 +1,24 @@
 import CountUp from "./CountUp";
 
+type MetricProps = {
+  number: number;
+  title: string;
+  description: string;
+  duration?: number;
+  isPlused?: boolean;
+  shouldStart?: boolean;
+  className?: string;
+};
+
 export default function Metric({
-  number = 1003,
+  number,
+  title,
+  description,
   duration = 4000,
   isPlused = false,
-  title = "clients",
-  description = "and counting.",
-  className = "",
   shouldStart = true,
-}) {
+  className = "",
+}: MetricProps) {
   return (
     <div
       className={`rounded rounded-2xl border flex flex-col items-left p-4 md:p-6 lg:p-8 transition-transform duration-200 hover:scale-95 ${className}`}

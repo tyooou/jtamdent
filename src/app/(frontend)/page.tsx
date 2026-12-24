@@ -29,7 +29,7 @@ export default function Home() {
     <div>
       <NavigationBar />
       <Section>
-        <div id="about">
+        <div id="about" className="scroll-mt-16 md:scroll-mt-28">
           <AboutSection />
         </div>
       </Section>

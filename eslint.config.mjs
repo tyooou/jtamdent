@@ -10,5 +10,14 @@ export default defineConfig([
     // for animations and filtering; surface it as a warning until they're refactored.
     rules: { "react-hooks/set-state-in-effect": "warn" },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "coverage/**",
+    "next-env.d.ts",
+    "playwright-report/**",
+    "test-results/**",
+    "reports/**",
+  ]),
 ]);

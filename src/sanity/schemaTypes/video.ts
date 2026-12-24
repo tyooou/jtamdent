@@ -1,6 +1,7 @@
 import { defineField, defineType } from "sanity";
+import { VIMEO_URL_PATTERN } from "../../lib/vimeo";
 
-export const VIMEO_URL_PATTERN = /(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/;
+export { VIMEO_URL_PATTERN };
 
 export const video = defineType({
   name: "video",

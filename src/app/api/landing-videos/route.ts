@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readClient } from "@/sanity/lib/client";
 import { landingVideosQuery } from "@/sanity/lib/queries";
+import { cachedJson } from "@/lib/http";
 
 const VIDEO_TYPES = ["desktop", "mobile"] as const;
 type VideoType = (typeof VIDEO_TYPES)[number];
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const docs = await readClient.fetch<LandingVideo[]>(landingVideosQuery, { type });
-    return NextResponse.json({ docs });
+    return cachedJson({ docs });
   } catch (err) {
     console.error("GET /api/landing-videos error", err);
     return NextResponse.json({ message: "Failed to load landing videos" }, { status: 500 });

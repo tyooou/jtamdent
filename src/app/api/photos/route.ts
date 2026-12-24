@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readClient } from "@/sanity/lib/client";
 import { photosPageQuery } from "@/sanity/lib/queries";
 import { parsePagination, toPaginatedResponse } from "@/lib/pagination";
+import { cachedJson } from "@/lib/http";
 
 type Photo = {
   id: string;
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
       start: pagination.start,
       end: pagination.end,
     });
-    return NextResponse.json(toPaginatedResponse(docs, totalDocs, pagination));
+    return cachedJson(toPaginatedResponse(docs, totalDocs, pagination));
   } catch (err) {
     console.error("GET /api/photos error", err);
     return NextResponse.json({ message: "Failed to load photos" }, { status: 500 });

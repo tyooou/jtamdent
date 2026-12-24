@@ -12,10 +12,11 @@ vi.mock("@/sanity/lib/client", async () => {
 });
 
 vi.mock("next/image", () => ({
-  default: (props: ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean; priority?: boolean }) => {
+  default: (props: ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean; priority?: boolean; unoptimized?: boolean }) => {
     const imgProps = { ...props };
     delete imgProps.fill;
     delete imgProps.priority;
+    delete imgProps.unoptimized;
     // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
     return <img {...imgProps} />;
   },
@@ -27,6 +28,7 @@ import MetricSection from "@/app/(frontend)/components/MetricSection";
 import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
 import PhotoGrid from "@/app/(frontend)/photography/components/PhotoGrid";
 import VideoGrid from "@/app/(frontend)/videography/components/VideoGrid";
+import { filterByCategory } from "@/app/(frontend)/hooks/usePagedMedia";
 import UnsubscribePage from "@/app/(frontend)/unsubscribe/page";
 
 let routes: Awaited<ReturnType<typeof createRouteFetch>>;
@@ -68,16 +70,23 @@ describe("PhotoGrid", () => {
     render(<PhotoGrid url="/api/photos?limit=50" selectedCategory="Product" />);
     expect(await screen.findByText("Displaying 6 of 12 images")).toBeInTheDocument();
   });
+
 });
 
 describe("VideoGrid", () => {
-  it("embeds each Vimeo video with its aspect ratio", async () => {
-    render(<VideoGrid url="/api/videos?limit=50" />);
+  it("shows a play button per video and loads the Vimeo player only when clicked", async () => {
+    const { container } = render(<VideoGrid url="/api/videos?limit=50" />);
     expect(await screen.findByText("Displaying 3 of 3 videos")).toBeInTheDocument();
+    expect(container.querySelector("iframe")).toBeNull();
+
+    const play = screen.getByRole("button", { name: "Play Dr interview" });
+    expect(play.parentElement).toHaveStyle({ aspectRatio: "9 / 16" });
+    fireEvent.click(play);
+
     const frame = screen.getByTitle("Dr interview") as HTMLIFrameElement;
     expect(frame.src).toContain("https://player.vimeo.com/video/222");
-    expect(frame.parentElement).toHaveStyle({ aspectRatio: "9 / 16" });
-    expect((screen.getByTitle("Clinic tour") as HTMLIFrameElement).src).toContain("player.vimeo.com/video/111");
+    expect(frame.src).toContain("autoplay=1");
+    expect(container.querySelectorAll("iframe")).toHaveLength(1);
   });
 
   it("filters by category", async () => {
@@ -118,7 +127,7 @@ describe("MetricSection", () => {
   it("keeps the default metrics when Sanity has none", async () => {
     sanity.reset([]);
     render(<MetricSection />);
-    await waitFor(() => expect(routes.calls).toContain("/api/metrics?limit=10&sort=order"));
+    await waitFor(() => expect(routes.calls).toContain("/api/metrics?limit=10"));
     expect(screen.getByText(/Capturing compelling visual stories/)).toBeInTheDocument();
   });
 });
@@ -129,6 +138,30 @@ describe("RecentWorksSection", () => {
     expect(await screen.findByText("Newer video work")).toBeInTheDocument();
     expect(container.querySelector("video")).toHaveAttribute("src", "https://cdn.sanity.io/files/test/production/work-video.mp4");
     expect(screen.getByAltText("Older image work")).toHaveAttribute("src", "https://cdn.sanity.io/images/test/production/work-image-1200x800.jpg");
+  });
+
+  it("opens the centred work in a lightbox that pages and closes with the keyboard", async () => {
+    render(<RecentWorksSection />);
+    fireEvent.click(await screen.findByText("Newer video work"));
+    expect(screen.getByRole("dialog", { name: "Newer video work" })).toBeInTheDocument();
+    expect(document.body).toHaveClass("overflow-hidden");
+    expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("dialog", { name: "Older image work" })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.body).not.toHaveClass("overflow-hidden");
+  });
+});
+
+describe("filterByCategory", () => {
+  const items = [{ category: "commercial" }, { category: "product" }, { category: "Commercial, product" }];
+
+  it("keeps everything for All and matches case-insensitively otherwise", () => {
+    expect(filterByCategory(items, "All")).toBe(items);
+    expect(filterByCategory(items, "Commercial")).toEqual([items[0], items[2]]);
   });
 });
 
@@ -145,15 +178,11 @@ describe("LandingVideo", () => {
     expect(localStorage.getItem("landing-video-url-v3-desktop")).toBe(DESKTOP);
   });
 
-  it("loads the mobile video on small screens and drops links cached under old keys", async () => {
+  it("loads the mobile video on small screens", async () => {
     vi.stubGlobal("innerWidth", 390);
-    localStorage.setItem("landing-video-url-mobile", "https://old.supabase.co/stale.mp4");
-    localStorage.setItem("landing-video-url-v2-mobile", "https://cdn.sanity.io/files/test/production/old-33mb.mp4");
     const { container } = render(<LandingVideo />);
     await waitFor(() => expect(source(container)).toHaveAttribute("src", MOBILE));
     expect(routes.calls).toContain("/api/landing-videos?type=mobile");
-    expect(localStorage.getItem("landing-video-url-mobile")).toBeNull();
-    expect(localStorage.getItem("landing-video-url-v2-mobile")).toBeNull();
   });
 
   it("plays the cached video instantly and picks up a re-uploaded one for the next visit", async () => {
@@ -169,6 +198,20 @@ describe("LandingVideo", () => {
     cleanup();
     const next = render(<LandingVideo />);
     expect(source(next.container)).toHaveAttribute("src", DESKTOP);
+  });
+
+  it("doesn't fetch or download the video until the home page is shown", async () => {
+    vi.stubGlobal("innerWidth", 1280);
+    const { container, rerender } = render(<LandingVideo isActive={false} />);
+    await routes.idle();
+    expect(routes.calls).not.toContain("/api/landing-videos?type=desktop");
+    expect(container.querySelector("video")).toBeNull();
+
+    rerender(<LandingVideo isActive />);
+    await waitFor(() => expect(source(container)).toHaveAttribute("src", DESKTOP));
+
+    rerender(<LandingVideo isActive={false} />); // leaving home keeps it, paused
+    expect(source(container)).toHaveAttribute("src", DESKTOP);
   });
 
   it("keeps playing the cached video if the API is down", async () => {

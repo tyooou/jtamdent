@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 
 export default function UnsubscribePage() {
   const [email, setEmail] = useState("");
   const [reason, setReason] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
   const [message, setMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -27,7 +30,9 @@ export default function UnsubscribePage() {
 
       if (response.ok) {
         setStatus("success");
-        setMessage("You have been successfully unsubscribed from our mailing list.");
+        setMessage(
+          "You have been successfully unsubscribed from our mailing list.",
+        );
         setEmail("");
         setReason("");
       } else {
@@ -80,12 +85,12 @@ export default function UnsubscribePage() {
               </svg>
             </div>
             <p className="text-white text-lg font-medium mb-8">{message}</p>
-            <button
-              onClick={() => (window.location.href = "/")}
+            <Link
+              href="/"
               className="inline-block px-8 py-3 bg-white text-black rounded-lg hover:bg-gray-200 transition text-sm font-medium"
             >
               Return to Home
-            </button>
+            </Link>
           </motion.div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -135,12 +140,12 @@ export default function UnsubscribePage() {
             </div>
 
             <div className="text-center pt-4">
-              <button
-                onClick={() => (window.location.href = "/")}
-                className="text-sm text-gray-500 hover:text-white transition bg-none border-none cursor-pointer p-0"
+              <Link
+                href="/"
+                className="text-sm text-gray-400 hover:text-white transition"
               >
                 Changed your mind? Return to home.
-              </button>
+              </Link>
             </div>
           </form>
         )}

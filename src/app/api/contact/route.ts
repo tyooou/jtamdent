@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+import { createGmailTransport, isValidEmail, NOTIFY_ADDRESS } from "@/lib/email";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,8 +12,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Debug: Check if env vars are set
-    if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
+    // Nodemailer drops an invalid Reply-To silently, which would leave no way to answer the message.
+    if (typeof email !== "string" || !isValidEmail(email.trim())) {
+      return NextResponse.json({ message: "Invalid email format." }, { status: 400 });
+    }
+
+    const transporter = createGmailTransport();
+    if (!transporter) {
       console.error("Missing GMAIL_USER or GMAIL_PASS environment variables");
       return NextResponse.json(
         { message: "Email configuration is incomplete. Contact administrator." },
@@ -21,23 +26,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_PASS,
-      },
-    });
-
-    const mailOptions = {
+    await transporter.sendMail({
       from: process.env.GMAIL_USER,
-      to: "info@jtamdent.com.au",
+      to: NOTIFY_ADDRESS,
       subject: `New Contact Form Submission from ${name}`,
       text: `Name: ${name}\nEmail: ${email}\nMessage: ${message}`,
       replyTo: email,
-    };
-
-    await transporter.sendMail(mailOptions);
+    });
 
     return NextResponse.json(
       { message: "Message sent successfully!" },

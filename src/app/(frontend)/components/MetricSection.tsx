@@ -50,7 +50,7 @@ export default function MetricSection() {
   useEffect(() => {
     const fetchMetrics = async () => {
       try {
-        const response = await fetch("/api/metrics?limit=10&sort=order");
+        const response = await fetch("/api/metrics?limit=10");
         if (response.ok) {
           const data = await response.json();
           if (data.docs && data.docs.length > 0) {
@@ -65,31 +65,22 @@ export default function MetricSection() {
     fetchMetrics();
   }, []);
 
+  // Start the count-up animations the first time the section scrolls into view.
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !isVisible) {
-            setIsVisible(true);
-          }
-        });
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
       },
-      {
-        threshold: 0.2,
-        rootMargin: "0px 0px -50px 0px",
-      }
+      { threshold: 0.2, rootMargin: "0px 0px -50px 0px" },
     );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => {
-      if (sectionRef.current) {
-        observer.unobserve(sectionRef.current);
-      }
-    };
-  }, [isVisible]);
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div 
@@ -107,7 +98,7 @@ export default function MetricSection() {
           description={metric.description}
         />
       ))}
-      <div className="col-span-1 md:col-span-3 rounded-2xl w-full border p-6 md:p-8 lg:p-10 mt-4 md:mt-0" id="contact">
+      <div className="col-span-1 md:col-span-3 rounded-2xl w-full border p-6 md:p-8 lg:p-10 mt-4 md:mt-0 scroll-mt-16 md:scroll-mt-28" id="contact">
         <h1 className="text-2xl md:text-3xl font-bold mb-2 md:mb-1">Interested?</h1>
         <p className="text-base md:text-lg text-gray-600 mb-3 md:mb-2">Let&apos;s chat over coffee.</p>
         <p className="text-sm md:text-base mb-6 md:mb-4 leading-relaxed">

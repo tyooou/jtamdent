@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint:ci
+      - run: npm test
+      # Builds without Sanity credentials; pages fetch content client-side at runtime.
+      - run: npm run build
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    # Reported on every push, but only blocks in `npm run check:release`, so a new advisory
+    # doesn't stop unrelated work from merging.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm audit --omit=dev --audit-level=high
