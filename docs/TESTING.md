@@ -23,7 +23,7 @@ Skip the hook once with `SKIP_SIMPLE_GIT_HOOKS=1 git push`.
 - `tests/{api,components,lib,sanity,scripts}/*.test.ts`: Vitest unit tests against a fake Sanity. No network.
 - `tests/e2e/*.spec.ts`: Playwright tests against `next start` (or `E2E_BASE_URL`), in desktop and mobile viewports.
   - `smoke.spec.ts`: every page renders with no first-party console errors or failed API calls; content APIs return data from the real Sanity dataset (read only); redirects and 404s.
-  - `forms.spec.ts`: contact, brochure and unsubscribe forms. **All form endpoints are mocked**, and `fixtures.ts` aborts any write request a test forgets to mock, so the suite never writes to Sanity or sends email.
+  - `forms.spec.ts`: contact and unsubscribe forms. **All form endpoints are mocked**, and `fixtures.ts` aborts any write request a test forgets to mock, so the suite never writes to Sanity or sends email.
   - `a11y.spec.ts`: axe WCAG 2.1 AA scan. Serious and critical violations fail; moderate ones are printed. Third-party iframe contents (Vimeo, Instagram) are skipped.
 - `scripts/check-env.ts`: required environment variables are set and documented in `.env.example`.
 - `scripts/release-audit.sh`: runs every step even if one fails, then writes `reports/audit-<timestamp>.md`.

@@ -63,7 +63,7 @@ Log in at **[www.jtamdent.com.au/studio](https://www.jtamdent.com.au/studio)**. 
 | **Recent Works** | The "Recent Work" carousel on the home page. Each item takes one image or video, a title and a short description. The newest items appear first. |
 | **Landing Videos** | The full-screen video at the top of the home page. Keep exactly one **Desktop** video and one **Mobile** video. |
 | **Metrics** | The number boxes on the home page (for example "300+ Hours of content"). **Display order** sets their position: 0 is first, then 1, then 2. |
-| **Emails** | People who signed up for the pricing brochure. Entries are added automatically. |
+| **Emails** | People who signed up for the pricing brochure. The sign-up box is no longer on the website, so no new entries are added; existing ones are kept. |
 | **Unsubscribe** | People who unsubscribed, and their reason if they gave one. Entries are added automatically. |
 
 ### Making a change

@@ -42,7 +42,7 @@ npm run migrate:payload -- --dry-run                    # one-off Payload/Supaba
 **Landing video:**
 - It's mounted once in the frontend layout (`PersistentLandingVideo`) and hidden on non-home routes, so it keeps playing across client-side navigation. It doesn't fetch or render the `<video>` until the home page has been shown once (`hasBeenActive`), so visitors who land on another page don't download it.
 - `LandingVideo` caches the video URL in `localStorage` under a versioned key and refreshes it in the background.
-- It renders the brochure sign-up form (`Slogan`), so that form is in the DOM on every page.
+- It renders the headline (`Slogan`) bottom-left over the video. The brochure sign-up form was removed from it; `/api/email` remains but no page posts to it.
 - While the video loads, it shows a full-screen splash and hides the navbar via the `landing-loading` body class in `globals.css`.
 
 **Shared frontend pieces** (under `src/app/(frontend)/`):

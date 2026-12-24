@@ -11,30 +11,6 @@ async function mockPost(page: Page, path: string, status: number, body: object) 
   return requests;
 }
 
-test.describe("brochure sign-up", () => {
-  test("submits the email and thanks the user", async ({ page }) => {
-    const requests = await mockPost(page, "/api/email", 200, { message: "Email saved successfully!" });
-    await visit(page, "/");
-
-    await page.getByPlaceholder("Your email address").fill("test@example.com");
-    await page.getByPlaceholder("Your email address").press("Enter");
-
-    await expect(page.getByText("We'll send you the pricing brochure soon")).toBeVisible();
-    expect(requests).toHaveLength(1);
-    expect(requests[0].postDataJSON()).toEqual({ email: "test@example.com" });
-  });
-
-  test("shows the server's error message", async ({ page }) => {
-    await mockPost(page, "/api/email", 400, { message: "Invalid email format." });
-    await visit(page, "/");
-
-    await page.getByPlaceholder("Your email address").fill("bad@example");
-    await page.getByPlaceholder("Your email address").press("Enter");
-
-    await expect(page.getByText("Invalid email format.")).toBeVisible();
-  });
-});
-
 test.describe("contact form", () => {
   test("sends name, email and message", async ({ page }) => {
     const requests = await mockPost(page, "/api/contact", 200, { message: "Message sent successfully!" });
@@ -79,7 +55,6 @@ test.describe("unsubscribe", () => {
     // A <button> inside a <form> defaults to type="submit", so a "Return to home" button there
     // would also post the unsubscribe request. Checked via markup because the navigation races
     // the request, which makes a network assertion flaky.
-    // The layout's landing video also renders the brochure form, so pick the unsubscribe one.
     const form = page.locator("form").filter({ has: page.getByPlaceholder("Reason (optional)") });
     await expect(form.getByRole("link", { name: /Return to home/ })).toHaveAttribute("href", "/");
     await expect(

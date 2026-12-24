@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Slogan from "./Slogan";
+
+// Parallax: the video scrolls at 60% of the page's speed (it drifts down 0.4px per pixel
+// scrolled), so it lags behind the headline. The container clips the overhang. Capped at two
+// viewports of scroll, after which the video is long out of view.
+const PARALLAX = 0.4;
+const PARALLAX_MAX_SCROLL = 2000;
 
 type LandingVideoProps = {
   isActive?: boolean;
@@ -16,6 +23,12 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   const [hasBeenActive, setHasBeenActive] = useState(isActive);
   if (isActive && !hasBeenActive) setHasBeenActive(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  // A motion value, so scrolling updates the transform directly without re-rendering.
+  const reduceMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+  const videoY = useTransform(scrollY, (y) =>
+    reduceMotion ? 0 : Math.min(Math.max(y, 0), PARALLAX_MAX_SCROLL) * PARALLAX,
+  );
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -128,10 +141,11 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   }, [isActive, isVideoReady, videoUrl]);
 
   return (
-    <div className="relative w-full min-h-screen">
+    <div className="relative w-full min-h-screen overflow-hidden">
       {videoUrl && (
-        <video
+        <motion.video
           key={videoUrl}
+          style={{ y: videoY }}
           autoPlay
           loop
           muted
@@ -144,7 +158,7 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
         >
           <source src={videoUrl} type="video/mp4" />
           Your browser does not support the video tag.
-        </video>
+        </motion.video>
       )}
       {showLoadingOverlay && isActive && (
         <div
@@ -160,15 +174,18 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
         </div>
       )}
       <div className="absolute inset-0 bg-black opacity-60 md:opacity-60 pointer-events-none" />
-      <div className="absolute inset-0 flex items-center justify-center text-white px-8 sm:px-10 md:px-12">
-        <div className="w-full max-w-4xl mx-auto">
+      {/* Bottom-left, inset by the same 16px / 48px as the navbar's logo from the page edge. */}
+      {/* pr-10 on mobile keeps the headline clear of the scroll chevron in the bottom-right. */}
+      <div className="absolute left-4 right-4 bottom-4 md:left-12 md:right-12 md:bottom-12 text-white pr-10 md:pr-0">
+        <div className="max-w-4xl">
           <Slogan />
         </div>
       </div>
       {/* Scroll Down Indicator */}
       {isActive && (
         <div
-          className={`absolute bottom-[10vh] sm:bottom-[8vh] left-1/2 -translate-x-1/2 flex flex-col items-center z-20 pointer-events-none transition-opacity duration-500 ${showScroll ? "opacity-100" : "opacity-0"}`}
+          // Bottom-right at the headline's inset, so it never sits on the headline.
+          className={`absolute bottom-4 right-4 md:bottom-12 md:right-12 flex flex-col items-center z-20 pointer-events-none transition-opacity duration-500 ${showScroll ? "opacity-100" : "opacity-0"}`}
         >
           {/* <span className="animate-bounce text-white text-md mb-1 select-none">{isMobile ? "Swipe up" : "Scroll down"}</span> */}
           <svg className="w-6 h-6 animate-bounce text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
