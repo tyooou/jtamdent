@@ -161,6 +161,12 @@ describe("POST /api/contact", () => {
     expect((await postContact(post("/api/contact", { name: "x", email: "y@z.com" }))).status).toBe(400);
   });
 
+  it("rejects an invalid email so replies aren't lost", async () => {
+    const res = await postContact(post("/api/contact", { name: "x", email: "not an email", message: "m" }));
+    expect(res.status).toBe(400);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
   it("returns 500 without mail credentials", async () => {
     vi.stubEnv("GMAIL_PASS", "");
     expect((await postContact(post("/api/contact", { name: "x", email: "y@z.com", message: "m" }))).status).toBe(500);

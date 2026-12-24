@@ -3,6 +3,9 @@
 import { motion } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import Lightbox from "./Lightbox";
+import { protectImage } from "../lib/dom";
 
 interface Project {
   title: string;
@@ -16,24 +19,16 @@ export default function RecentWorksSection() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
-  const [modalProject, setModalProject] = useState<Project | null>(null);
+  // Index rather than the project itself, so prev/next work even when titles repeat.
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
 
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const res = await fetch("/api/recent-works?limit=10&sort=-createdAt");
-        const data = await res.json();
-
-        const mapped = (data.docs || []).map((doc: Project) => ({
-          title: doc.title,
-          description: doc.description,
-          url: doc.url?.startsWith('http') ? doc.url : doc.url,
-          mimeType: doc.mimeType,
-          filename: doc.filename,
-          
-        }));
-        setProjects(mapped);
+        const res = await fetch("/api/recent-works?limit=10");
+        const data: { docs?: Project[] } = await res.json();
+        setProjects(data.docs ?? []);
       } catch (err) {
         setProjects([])
         console.error("Error fetching recent works:", err);
@@ -73,21 +68,12 @@ export default function RecentWorksSection() {
     return () => window.removeEventListener("resize", updateDimensions);
   }, []);
 
+  const open = openIndex === null ? null : projects[openIndex];
+
   const getPadding = () => (isMobile ? 32 : 80);
   const centerOffset = containerWidth && cardWidth
     ? (containerWidth - getPadding()) / 2 - cardWidth / 2
     : 0;
-
-  useEffect(() => {
-    if (modalProject) {
-      document.body.classList.add('overflow-hidden');
-    } else {
-      document.body.classList.remove('overflow-hidden');
-    }
-    return () => {
-      document.body.classList.remove('overflow-hidden');
-    };
-  }, [modalProject]);
 
   return (
     <div className="flex flex-col p-4 md:p-6 lg:p-10 overflow-hidden">
@@ -151,7 +137,7 @@ export default function RecentWorksSection() {
                 whileTap={{ scale: 0.96 }}
                 onClick={() => {
                   if (isCenter) {
-                    setModalProject(project);
+                    setOpenIndex(i);
                   } else {
                     setCurrentIndex(i);
                   }
@@ -178,9 +164,7 @@ export default function RecentWorksSection() {
                       className="absolute inset-0 w-full h-full object-cover select-none"
                       sizes="(max-width: 768px) 100vw, 700px"
                       priority={i === 0}
-                      onContextMenu={(e) => e.preventDefault()}
-                      onDragStart={(e) => e.preventDefault()}
-                      draggable={false}
+                      {...protectImage}
                     />
                   )
                 )}
@@ -230,18 +214,18 @@ export default function RecentWorksSection() {
       </div>
       {/* View More Buttons - below navigation dots/arrows */}
       <div className="flex flex-row gap-2 mt-6 mb-3 md:mb-0 w-full justify-center">
-        <a
+        <Link
           href="/photography"
           className="flex-1 md:flex-none px-4 py-2 rounded-lg bg-black text-white font-semibold shadow hover:bg-gray-900 transition-colors text-sm md:text-md text-center min-w-[120px]"
         >
           View Photos
-        </a>
-        <a
+        </Link>
+        <Link
           href="/videography"
           className="flex-1 md:flex-none px-4 py-2 rounded-lg bg-black text-white font-semibold shadow hover:bg-gray-900 transition-colors text-sm md:text-md text-center min-w-[120px]"
         >
           View Videos
-        </a>
+        </Link>
       </div>
 
       {/* Mobile swipe indicator */}
@@ -249,93 +233,40 @@ export default function RecentWorksSection() {
         <p className="text-xs text-gray-500">← Swipe to navigate →</p>
       </div>
 
-      {/* Modal for enlarged project */}
-      {modalProject && (
-        <div
-          className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4"
-          onClick={() => setModalProject(null)}
+      {open && openIndex !== null && (
+        <Lightbox
+          onClose={() => setOpenIndex(null)}
+          onPrev={openIndex > 0 ? () => { setOpenIndex(openIndex - 1); setCurrentIndex(openIndex - 1); } : undefined}
+          onNext={
+            openIndex < projects.length - 1
+              ? () => { setOpenIndex(openIndex + 1); setCurrentIndex(openIndex + 1); }
+              : undefined
+          }
+          title={open.title}
+          description={open.description}
         >
-          {/* Left arrow */}
-          <button
-            onClick={e => {
-              e.stopPropagation();
-              const idx = projects.findIndex(p => p.title === modalProject.title);
-              if (idx > 0) {
-                setModalProject(projects[idx - 1]);
-                setCurrentIndex(idx - 1);
-              }
-            }}
-            className="absolute left-1 md:left-6 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 md:p-3 min-w-[40px] min-h-[40px] md:min-w-[48px] md:min-h-[48px] rounded-full z-50 disabled:opacity-30 transition-all duration-200 hover:bg-opacity-90 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-white flex items-center justify-center cursor-pointer"
-            style={{ touchAction: 'manipulation' }}
-            aria-label="Previous project"
-            disabled={projects.findIndex(p => p.title === modalProject.title) === 0}
-          >
-            <svg className="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-          </button>
-          {/* Right arrow */}
-          <button
-            onClick={e => {
-              e.stopPropagation();
-              const idx = projects.findIndex(p => p.title === modalProject.title);
-              if (idx < projects.length - 1) {
-                setModalProject(projects[idx + 1]);
-                setCurrentIndex(idx + 1);
-              }
-            }}
-            className="absolute right-1 md:right-6 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 md:p-3 min-w-[40px] min-h-[40px] md:min-w-[48px] md:min-h-[48px] rounded-full z-50 disabled:opacity-30 transition-all duration-200 hover:bg-opacity-90 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-white flex items-center justify-center cursor-pointer"
-            style={{ touchAction: 'manipulation' }}
-            aria-label="Next project"
-            disabled={projects.findIndex(p => p.title === modalProject.title) === projects.length - 1}
-          >
-            <svg className="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-          </button>
-          <div
-            className="relative w-auto max-w-[90vw] max-h-[80vh] rounded-xl p-0 text-center mx-2 sm:mx-4 overflow-hidden flex flex-col"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Media fills modal with natural aspect ratio */}
-            <div className="relative w-auto max-w-[90vw] max-h-[80vh] flex items-center justify-center inset-0">
-              <button
-                onClick={() => setModalProject(null)}
-                className="absolute top-2 right-2 sm:top-4 sm:right-4 text-white bg-black bg-opacity-80 p-1.5 sm:p-2 rounded-full hover:bg-red-400 hover:text-white hover:bg-opacity-100 transition-all z-20 focus:outline-none focus:ring-2 focus:ring-red-400 cursor-pointer"
-                aria-label="Close modal"
-              >
-                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-              {modalProject && modalProject.url && (
-                modalProject.mimeType?.startsWith('video') ? (
-                  <video
-                    src={modalProject.url}
-                    className="max-h-[80vh] max-w-[90vw] w-auto h-auto object-contain"
-                    controls
-                    autoPlay
-                    muted
-                    playsInline
-                    preload="auto"
-                    style={{ background: '#000', maxHeight: '80vh' }}
-                  />
-                ) : (
-                  <img
-                    src={modalProject.url}
-                    alt={modalProject.title}
-                    className="max-h-[80vh] max-w-[90vw] w-auto h-auto object-contain select-none"
-                    onContextMenu={(e) => e.preventDefault()}
-                    onDragStart={(e) => e.preventDefault()}
-                    draggable={false}
-                  />
-                )
-              )}
-              <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 sm:px-6 py-4 sm:py-5 text-left">
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-white mb-2">
-                  {modalProject.title}
-                </h3>
-                <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-                  {modalProject.description}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+          {open.mimeType?.startsWith("video") ? (
+            <video
+              key={open.url}
+              src={open.url}
+              className="max-h-[85vh] max-w-[90vw] w-auto h-auto object-contain bg-black"
+              controls
+              autoPlay
+              muted
+              playsInline
+              preload="auto"
+            />
+          ) : (
+            // Natural-size display inside the viewer; next/image would need fixed dimensions.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={open.url}
+              alt={open.title}
+              className="max-h-[85vh] max-w-[90vw] w-auto h-auto object-contain select-none"
+              {...protectImage}
+            />
+          )}
+        </Lightbox>
       )}
     </div>
   );

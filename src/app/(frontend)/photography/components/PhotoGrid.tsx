@@ -1,181 +1,93 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { RowsPhotoAlbum } from "react-photo-album";
 import "react-photo-album/rows.css";
+import { sanityImageSrcSet, sanityImageUrl } from "@/lib/sanityImage";
+import { filterByCategory, usePagedMedia } from "../../hooks/usePagedMedia";
+import { protectImage } from "../../lib/dom";
+import Lightbox from "../../components/Lightbox";
 
-const galleryCache: Record<string, GalleryProps[]> = {};
-
-type GalleryProps = {
+type Photo = {
   id: string;
-  title: string;
-  description?: string;
+  title: string | null;
+  description?: string | null;
   url: string;
   category: string;
   width: number;
   height: number;
 };
 
-type GalleryComponentProps = {
+type PhotoGridProps = {
   url: string;
   selectedCategory?: string;
 };
 
-export default function PhotoGrid({
-  url,
-  selectedCategory = "All",
-}: GalleryComponentProps) {
-  const [images, setImages] = useState<GalleryProps[]>([]);
-  const [filteredImages, setFilteredImages] = useState<GalleryProps[]>([]);
-  const [modalPhoto, setModalPhoto] = useState<null | typeof photos[0]>(null);
+export default function PhotoGrid({ url, selectedCategory = "All" }: PhotoGridProps) {
+  const images = usePagedMedia<Photo>(url);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    const fetchAllGalleryData = async () => {
-      if (galleryCache[url]) {
-        setImages(galleryCache[url]);
-        return;
-      }
-      try {
-        let allImages: GalleryProps[] = [];
-        let currentPage = 1;
-        let hasNextPage = true;
-        while (hasNextPage) {
-          const urlWithPage = url.includes("?")
-            ? `${url}&page=${currentPage}`
-            : `${url}?page=${currentPage}`;
-          const response = await fetch(urlWithPage);
-          const data = await response.json();
-          const imageData = data.docs || data.images || data || [];
-          if (imageData.length > 0) {
-            allImages = [...allImages, ...imageData];
-            currentPage++;
-            hasNextPage = Boolean(data.hasNextPage);
-          } else {
-            hasNextPage = false;
-          }
-          if (currentPage > 50) break;
-        }
-        galleryCache[url] = allImages;
-        setImages(allImages);
-      } catch (error) {
-        console.error("Error fetching gallery data:", error);
-      }
-    };
-    if (url) fetchAllGalleryData();
-  }, [url]);
+  const photos = useMemo(
+    () =>
+      filterByCategory(images ?? [], selectedCategory).map((img, i) => ({
+        // Resized copies; the raw asset URL is the full-size original (often 3–5 MB).
+        src: sanityImageUrl(img.url, Math.min(1200, img.width)),
+        srcSet: sanityImageSrcSet(img.url, img.width, img.height),
+        fullSizeSrc: sanityImageUrl(img.url, Math.min(2400, img.width), 80),
+        width: img.width,
+        height: img.height,
+        // Each photo is a button that opens it full size, so it needs a name for screen readers.
+        alt: img.title || img.description || `Dental photograph ${i + 1}`,
+        title: img.title || "",
+        key: img.id || img.url,
+      })),
+    [images, selectedCategory],
+  );
 
-  useEffect(() => {
-    let filtered = images;
-    if (selectedCategory && selectedCategory !== "All") {
-      const filterCategory = selectedCategory.toLowerCase();
-      filtered = images.filter((image) => {
-        const imageCategory = image.category.toLowerCase();
-        return imageCategory.includes(filterCategory);
-      });
-    }
-    setFilteredImages(filtered);
-  }, [images, selectedCategory]);
-
-  const photos = filteredImages.map((img) => {
-    return {
-      src: img.url,
-      width: img.width,
-      height: img.height,
-      alt: img.title || "",
-      title: img.title || "",
-      key: img.id?.toString() || img.url,
-    };
-  });
+  const open = openIndex === null ? null : photos[openIndex];
 
   return (
     <div className="mt-4 md:mt-6 mb-16">
-      {images.length === 0 && (
-        <div className="text-center text-gray-500 py-12 md:py-16">
-          <div className="text-lg md:text-xl">Loading images...</div>
-        </div>
+      {images === null && <p className="text-center text-gray-500 py-12 md:py-16 text-lg md:text-xl">Loading images...</p>}
+      {images !== null && photos.length === 0 && (
+        <p className="text-center text-gray-500 py-12 md:py-16 text-lg md:text-xl">No images found for the selected category.</p>
       )}
-      {images.length > 0 && filteredImages.length === 0 && (
-        <div className="text-center text-gray-500 py-12 md:py-16">
-          <div className="text-lg md:text-xl">
-            No images found for the selected category.
-          </div>
-        </div>
+      {photos.length > 0 && (
+        <>
+          <RowsPhotoAlbum
+            photos={photos}
+            sizes={{ size: "1168px", sizes: [{ viewport: "(max-width: 1200px)", size: "calc(100vw - 32px)" }] }}
+            spacing={8}
+            onClick={({ index }) => setOpenIndex(index)}
+            render={{
+              // The album supplies src, srcSet, sizes and alt; next/image can't take its layout props.
+              // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+              image: (props) => <img {...props} {...protectImage} className="select-none" />,
+            }}
+          />
+          <p className="mt-4 text-center text-sm text-gray-500">
+            Displaying {photos.length} of {images?.length} images
+          </p>
+        </>
       )}
-      {filteredImages.length > 0 && (
-        <RowsPhotoAlbum
-          photos={photos}
-          sizes={{
-            size: "1168px",
-            sizes: [
-              {
-                viewport: "(max-width: 1200px)",
-                size: "calc(100vw - 32px)",
-              },
-            ],
-          }}
-          spacing={8}
-          onClick={({ index }) => setModalPhoto(photos[index])}
-          render={{
-            image: (props) => (
-              <img
-                {...props}
-                onContextMenu={(e) => e.preventDefault()}
-                onDragStart={(e) => e.preventDefault()}
-                draggable={false}
-                className="select-none"
-              />
-            ),
-          }}
-        />
-      )}
-      {filteredImages.length > 0 && (
-        <div className="mt-4 text-center text-sm text-gray-500">
-          Displaying {filteredImages.length} of {images.length} images
-        </div>
-      )}
-      {modalPhoto && (
-        <div
-          className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4"
-          onClick={() => setModalPhoto(null)}
+      {open && openIndex !== null && (
+        <Lightbox
+          onClose={() => setOpenIndex(null)}
+          onPrev={openIndex > 0 ? () => setOpenIndex(openIndex - 1) : undefined}
+          onNext={openIndex < photos.length - 1 ? () => setOpenIndex(openIndex + 1) : undefined}
+          title={open.title}
         >
-          <div
-            className="relative max-w-4xl max-h-full flex items-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setModalPhoto(null)}
-              className="absolute top-4 right-4 text-white bg-black bg-opacity-50 p-2 hover:bg-opacity-70 transition-all z-10 hover:scale-110 rounded-full"
-              aria-label="Close modal"
-            >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-            <img
-              src={modalPhoto.src}
-              alt={modalPhoto.alt}
-              className="max-w-full max-h-[90vh] object-contain select-none"
-              onContextMenu={(e) => e.preventDefault()}
-              onDragStart={(e) => e.preventDefault()}
-              draggable={false}
-            />
-            <div className="absolute bottom-0 left-0 right-0 bg-opacity-70 text-white p-4">
-              <h3 className="text-xl font-semibold mb-2">
-                {modalPhoto.title}
-              </h3>
-            </div>
-          </div>
-        </div>
+          {/* Natural-size display inside the viewer; next/image would need fixed dimensions. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={open.fullSizeSrc}
+            srcSet={open.srcSet?.map((s) => `${s.src} ${s.width}w`).join(", ")}
+            sizes="90vw"
+            alt={open.alt}
+            className="max-w-[90vw] max-h-[85vh] object-contain select-none"
+            {...protectImage}
+          />
+        </Lightbox>
       )}
     </div>
   );

@@ -5,19 +5,8 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import Logo from "./Logo";
+import { scrollToSection } from "../lib/dom";
 
-const scrollToSection = (sectionId: string) => {
-  const element = document.getElementById(sectionId);
-  if (element && typeof window !== 'undefined') {
-    const navbarHeight = window.innerWidth < 768 ? 64 : 112;
-    const elementPosition = element.offsetTop - navbarHeight;
-
-    window.scrollTo({
-      top: elementPosition,
-      behavior: "smooth",
-    });
-  }
-};
 
 export default function NavigationBar() {
   const [scrolled, setScrolled] = useState(false);
@@ -33,11 +22,11 @@ export default function NavigationBar() {
       scrollToSection(url);
     } else {
       router.push("/");
+      // The home page renders after navigation; retry for a few frames until the section exists.
       let attempts = 0;
       const tryScroll = () => {
         const element = document.getElementById(url);
-        const navbarHeight = window.innerWidth < 768 ? 64 : 112;
-        if (element && element.offsetTop > navbarHeight) {
+        if (element && element.offsetTop > 0) {
           scrollToSection(url);
         } else if (attempts < 20) {
           attempts++;

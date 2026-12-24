@@ -20,10 +20,7 @@ export default function CountUp({
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    if (!shouldStart) {
-      setCount(0);
-      return;
-    }
+    if (!shouldStart) return;
 
     let startTime: number;
     let animationFrame: number;
@@ -60,7 +57,7 @@ export default function CountUp({
 
   return (
     <div className={`${className}`}>
-      {count.toLocaleString()}
+      {(shouldStart ? count : 0).toLocaleString()}
       {isPlused && "+"}
     </div>
   );

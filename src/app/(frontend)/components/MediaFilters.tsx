@@ -1,73 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
-const DEFAULT_CATEGORY_OPTIONS = ["All"];
-
-export type MediaFiltersProps = {
-  categories?: string[];
-  onCategoryChange?: (category: string) => void;
-  selectedCategory?: string;
-  stickyClassName?: string;
+type MediaFiltersProps = {
+  categories: string[];
+  selectedCategory: string;
+  onCategoryChange: (category: string) => void;
 };
 
-export default function MediaFilters({
-  categories = DEFAULT_CATEGORY_OPTIONS,
-  onCategoryChange,
-  selectedCategory = "All",
-  stickyClassName = "sticky top-16 bg-white py-4 z-20 border-b border-gray-100",
-}: MediaFiltersProps) {
-  const [activeCategory, setActiveCategory] = useState<string>(selectedCategory);
-
-  useEffect(() => {
-    setActiveCategory(selectedCategory);
-  }, [selectedCategory]);
-
-  const handleCategoryChange = (category: string) => {
-    setActiveCategory(category);
-    onCategoryChange?.(category);
-  };
-
+export default function MediaFilters({ categories, selectedCategory, onCategoryChange }: MediaFiltersProps) {
   return (
-    <div className={stickyClassName}>
-      {/* Mobile Layout */}
-      <div className="block md:hidden">
-        <div className="flex flex-row gap-3 w-full items-center">
-          <span className="text-md text-gray-600">Show</span>
+    <div className="sticky top-16 bg-white py-4 z-20 border-b border-gray-100">
+      <div className="flex items-center gap-3 w-full md:w-auto md:text-sm">
+        <span className="text-md md:text-sm text-gray-600">Show</span>
+        <div className="flex flex-1 md:flex-none gap-3 md:gap-2">
           {categories.map((option) => (
             <button
               key={option}
-              className={`flex-1 px-2 py-2 text-sm border rounded-lg transition-colors ${
-                activeCategory === option
+              type="button"
+              aria-pressed={selectedCategory === option}
+              className={`flex-1 md:flex-none px-2 md:px-6 py-2 text-sm border rounded-lg md:rounded-full transition-colors cursor-pointer ${
+                selectedCategory === option
                   ? "bg-black border-black text-white"
                   : "bg-white border-gray-300 text-black hover:bg-gray-50"
               }`}
-              onClick={() => handleCategoryChange(option)}
+              onClick={() => onCategoryChange(option)}
             >
               {option}
             </button>
           ))}
-        </div>
-      </div>
-      {/* Desktop Layout */}
-      <div className="hidden md:flex items-center justify-between">
-        <div className="flex items-center text-sm space-x-3">
-          <span className="text-gray-600">Show</span>
-          <div className="flex space-x-2">
-            {categories.map((option) => (
-              <button
-                key={option}
-                className={`px-6 py-2 border rounded-full transition-colors ${
-                  activeCategory === option
-                    ? "bg-black border-black text-white"
-                    : "bg-white border-gray-300 text-black hover:bg-gray-50"
-                }`}
-                onClick={() => handleCategoryChange(option)}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
     </div>

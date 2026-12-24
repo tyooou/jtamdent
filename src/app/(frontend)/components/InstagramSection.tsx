@@ -40,6 +40,8 @@ export default function InstagramSection() {
         rel="noopener noreferrer"
         title="Instagram widget"
       >
+        {/* EmbedSocial's required branding; its script restyles this markup, so keep a plain <img>. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="https://embedsocial.com/cdn/icon/embedsocial-logo.webp"
           alt="EmbedSocial"

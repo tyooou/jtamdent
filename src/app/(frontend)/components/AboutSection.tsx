@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { DEFAULT_ABOUT_CONTENT, DEFAULT_ABOUT_HEADING } from "@/sanity/defaults";
+import { scrollToSection } from "../lib/dom";
 
 type ProfileData = {
   id: string;
@@ -14,14 +16,14 @@ export default function AboutSection() {
   const [profileImage, setProfileImage] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [aboutContent, setAboutContent] = useState({
-    heading: "Hey, I'm Jaidyn.",
-    content: "I'm a current dental student with over eight years of photography and videography experience, delivering premium visual content for dental and healthcare professionals.\n\nFrom intra-oral macro photography to full-scale videography, my aim is to support dental professionals in presenting their work with clarity and impact. With a deep understanding of the industry, I simplify complex clinical work into clear, engaging visuals that build trust and strengthen your brand online."
+    heading: DEFAULT_ABOUT_HEADING,
+    content: DEFAULT_ABOUT_CONTENT,
   });
 
   useEffect(() => {
     const fetchAboutContent = async () => {
       try {
-        const response = await fetch("/api/about?limit=1");
+        const response = await fetch("/api/about");
         if (response.ok) {
           const data = await response.json();
           if (data.docs && data.docs.length > 0) {
@@ -106,17 +108,7 @@ export default function AboutSection() {
           className="mt-4 md:mt-6 px-6 py-3 bg-black text-white rounded hover:bg-gray-800 transition text-sm sm:text-md w-full sm:w-auto rounded-xl cursor-pointer"
           type="button"
           onClick={() => {
-            const element = document.getElementById('contact');
-            if (element && typeof window !== 'undefined') {
-              const navbarHeight = window.innerWidth < 768 ? 64 : 112;
-              const elementPosition = element.getBoundingClientRect().top + window.scrollY - navbarHeight;
-              window.scrollTo({
-                top: elementPosition,
-                behavior: "smooth",
-              });
-            } else {
-              window.location.hash = '#contact';
-            }
+            if (!scrollToSection("contact")) window.location.hash = "#contact";
           }}
         >
          Get in touch!

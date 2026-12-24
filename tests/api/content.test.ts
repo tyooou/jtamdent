@@ -18,9 +18,41 @@ import { GET as getVideos } from "@/app/api/videos/route";
 
 const req = (path: string) => new NextRequest(new URL(path, "http://localhost"));
 
+// Stands in for Vimeo's oEmbed API so tests never reach the network.
+const oembed = vi.fn(async (input: RequestInfo | URL) => {
+  const id = new URL(String(input)).searchParams.get("url")?.split("/").pop();
+  if (id === "333") return new Response("Not found", { status: 404 });
+  return Response.json({ thumbnail_url: `https://i.vimeocdn.com/video/${id}_640.jpg` });
+});
+
 beforeEach(() => {
   sanity.reset(buildDataset() as never);
   vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(globalThis, "fetch").mockImplementation(oembed as typeof fetch);
+});
+
+describe("caching", () => {
+  it("lets the CDN cache successful public reads", async () => {
+    for (const res of [
+      await getPhotos(req("/api/photos")),
+      await getVideos(req("/api/videos")),
+      await getAbout(),
+      await getProfile(),
+      await getMetrics(req("/api/metrics")),
+      await getRecentWorks(req("/api/recent-works")),
+      await getLandingVideos(req("/api/landing-videos?type=desktop")),
+    ]) {
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("public, s-maxage=60, stale-while-revalidate=600");
+    }
+  });
+
+  it("never caches errors", async () => {
+    vi.spyOn(sanity.client, "fetch").mockRejectedValueOnce(new Error("down"));
+    const res = await getPhotos(req("/api/photos"));
+    expect(res.status).toBe(500);
+    expect(res.headers.get("cache-control") ?? "").not.toContain("s-maxage");
+  });
 });
 
 describe("GET /api/photos", () => {
@@ -58,6 +90,23 @@ describe("GET /api/videos", () => {
     const body = await (await getVideos(req("/api/videos?page=1&limit=2"))).json();
     expect(body).toMatchObject({ totalDocs: 3, totalPages: 2, hasNextPage: true });
     expect(body.docs.map((d: { id: string }) => d.id)).toEqual(["video-3", "video-2"]);
+  });
+
+  it("adds Vimeo thumbnails, or null when Vimeo has none", async () => {
+    const body = await (await getVideos(req("/api/videos"))).json();
+    const thumbs = Object.fromEntries(body.docs.map((d: { id: string; thumbnailUrl: string | null }) => [d.id, d.thumbnailUrl]));
+    expect(thumbs).toEqual({
+      "video-3": null,
+      "video-2": "https://i.vimeocdn.com/video/222_640.jpg",
+      "video-1": "https://i.vimeocdn.com/video/111_640.jpg",
+    });
+  });
+
+  it("still returns videos when Vimeo is unreachable", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
+    const res = await getVideos(req("/api/videos"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).docs.every((d: { thumbnailUrl: unknown }) => d.thumbnailUrl === null)).toBe(true);
   });
 
   it("returns 500 when Sanity fails", async () => {

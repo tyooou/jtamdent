@@ -1,34 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Slogan() {
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState("‎ ‎ ");
-  const [showMessage, setShowMessage] = useState(true);
+  const [message, setMessage] = useState<string | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => {
-    if (message && message !== "‎ ‎ ") {
-      setShowMessage(true);
-      const timer = setTimeout(() => {
-        setShowMessage(false);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [message]);
+  /** Shows a status message for 5 seconds. */
+  const flash = (text: string) => {
+    clearTimeout(hideTimer.current);
+    setMessage(text);
+    hideTimer.current = setTimeout(() => setMessage(null), 5000);
+  };
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!email) {
-      setMessage("Please enter an email address.");
+      flash("Please enter an email address.");
       return;
     }
 
     setIsSubmitting(true);
-    setMessage("‎ ‎ ");
+    setMessage(null);
 
     try {
       const response = await fetch("/api/email", {
@@ -40,16 +38,14 @@ export default function Slogan() {
       });
 
       if (response.ok) {
-        setMessage("Thank you! We'll send you the pricing brochure soon.");
+        flash("Thank you! We'll send you the pricing brochure soon.");
         setEmail("");
       } else {
         const errorData = await response.json();
-        setMessage(
-          errorData.message || "Something went wrong. Please try again."
-        );
+        flash(errorData.message || "Something went wrong. Please try again.");
       }
     } catch (err) {
-      setMessage("Network error. Please try again.");
+      flash("Network error. Please try again.");
       console.error("Error submitting email:", err);
     } finally {
       setIsSubmitting(false);
@@ -86,7 +82,7 @@ export default function Slogan() {
           </button>
         </div>
         <AnimatePresence>
-          {message && message !== "‎ ‎ " && showMessage && (
+          {message && (
             <motion.p
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
