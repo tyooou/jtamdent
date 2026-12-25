@@ -12,8 +12,8 @@ type Company = {
   height: number;
 };
 
-// Logos render 40px tall; request them at 2x for high-density screens.
-const LOGO_HEIGHT = 40;
+// Logos render 56px tall (.company-logo); request them at 2x for high-density screens.
+const LOGO_HEIGHT = 56;
 // Scroll speed in px per second, so the pace is the same however many companies there are.
 const SPEED = 30;
 

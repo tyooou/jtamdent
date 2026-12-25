@@ -210,6 +210,13 @@ export default function NavigationBar() {
     };
   }, [mobileMenuOpen]);
 
+  // Publish the compact bar's width, so the company logo strip can line up with it.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isMobile) root.style.setProperty("--nav-compact-width", `calc(100% - ${MOBILE_INSET * 2}px)`);
+    else if (compactWidth) root.style.setProperty("--nav-compact-width", `${compactWidth}px`);
+  }, [isMobile, compactWidth]);
+
   const topHeight = isMobile || isSmallHeight ? TOP_HEIGHT_SHORT : TOP_HEIGHT;
   const height = compact
     ? isMobile

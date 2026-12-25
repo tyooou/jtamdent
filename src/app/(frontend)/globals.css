@@ -333,21 +333,26 @@ body.landing-loading .site-navbar {
 /* Company logo strip (CompanyCarousel.tsx). */
 @layer components {
   .company-strip {
+    /* As wide as the compact navbar (NavigationBar sets --nav-compact-width), so logos enter and
+       leave in line with the bar's ends. */
+    width: var(--nav-compact-width, calc(100% - 24px));
+    max-width: calc(100% - 24px);
+    margin-inline: auto;
     overflow: hidden;
     padding-block: 8px;
-    /* Logos fade in on the right and out on the left. */
+    /* Logos fade in on the right and out on the left, over a quarter of the strip each side. */
     -webkit-mask-image: linear-gradient(
       to right,
       transparent,
-      #000 12%,
-      #000 88%,
+      #000 25%,
+      #000 75%,
       transparent
     );
     mask-image: linear-gradient(
       to right,
       transparent,
-      #000 12%,
-      #000 88%,
+      #000 25%,
+      #000 75%,
       transparent
     );
   }
@@ -381,9 +386,9 @@ body.landing-loading .site-navbar {
   }
   .company-logo {
     display: block;
-    height: 40px;
+    height: 56px;
     width: auto;
-    max-width: 160px;
+    max-width: 220px;
     object-fit: contain;
     user-select: none;
   }
@@ -580,6 +585,98 @@ body.landing-loading .site-navbar {
       transition: opacity 150ms linear;
     }
     .media-filter:active {
+      transform: none;
+    }
+  }
+}
+
+/*
+ * Testimonials carousel (TestimonialsSection.tsx). Each card sits on a soft, blurred grey shadow,
+ * offset downwards: the slide's ::before, below the card, so the card's white face covers it.
+ */
+@layer components {
+  .testimonial-slide {
+    position: relative;
+    display: flex;
+  }
+  .testimonial-slide::before {
+    content: "";
+    position: absolute;
+    inset: 18% 8% -14px;
+    border-radius: 24px;
+    background: rgb(0 0 0 / 0.14);
+    filter: blur(22px);
+    pointer-events: none;
+  }
+  .testimonial-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    margin: 0;
+    padding: 28px;
+    border-radius: 20px;
+    background: #ffffff;
+    /* A faint grey edge all round, so the top of the card still reads against the white page. */
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.04);
+  }
+  @supports (corner-shape: squircle) {
+    .testimonial-card {
+      corner-shape: squircle;
+      border-radius: 36px;
+    }
+  }
+
+  /* Arrows and dots: the navbar's light grey buttons, and a dot that stretches when current. */
+  .testimonial-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    color: #0a0a0a;
+    background-color: #ededef;
+    cursor: pointer;
+    transition:
+      background-color 150ms cubic-bezier(0, 0, 0.2, 1),
+      transform 100ms cubic-bezier(0, 0, 0.2, 1);
+  }
+  .testimonial-arrow:hover {
+    background-color: #e4e4e7;
+  }
+  .testimonial-arrow:active {
+    transform: scale(0.94);
+  }
+  .testimonial-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background-color: #d4d4d8;
+    cursor: pointer;
+    transition:
+      width 400ms cubic-bezier(0.32, 0.72, 0, 1),
+      background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+  }
+  .testimonial-dot:hover {
+    background-color: #a1a1aa;
+  }
+  .testimonial-dot[aria-current] {
+    width: 22px;
+    background-color: #0a0a0a;
+  }
+  .testimonial-arrow:focus-visible,
+  .testimonial-dot:focus-visible {
+    outline: 2px solid #0a0a0a;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .testimonial-dot {
+      transition: background-color 150ms linear;
+    }
+    .testimonial-arrow:active {
       transform: none;
     }
   }

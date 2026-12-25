@@ -26,6 +26,7 @@ import AboutSection from "@/app/(frontend)/components/AboutSection";
 import LandingVideo from "@/app/(frontend)/components/LandingVideo";
 import MetricSection from "@/app/(frontend)/components/MetricSection";
 import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
+import TestimonialsSection from "@/app/(frontend)/components/TestimonialsSection";
 import PhotoGrid from "@/app/(frontend)/photography/components/PhotoGrid";
 import VideoGrid from "@/app/(frontend)/videography/components/VideoGrid";
 import { filterByCategory } from "@/app/(frontend)/hooks/usePagedMedia";
@@ -92,6 +93,38 @@ describe("VideoGrid", () => {
   it("filters by category", async () => {
     render(<VideoGrid url="/api/videos?limit=49" selectedCategory="Interview" />);
     expect(await screen.findByText("Displaying 1 of 3 videos")).toBeInTheDocument();
+  });
+});
+
+describe("TestimonialsSection", () => {
+  it("shows each testimonial's quote, name, role and photo, with initials when there is no photo", async () => {
+    render(<TestimonialsSection />);
+    expect(await screen.findByText("The photos transformed our website.")).toBeInTheDocument();
+    expect(screen.getAllByText("Dr Ava Chen")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Principal Dentist")[0]).toBeInTheDocument();
+    expect(document.querySelector("#testimonials img")?.getAttribute("src")).toContain("avatar-a-400x400.jpg?w=160");
+    expect(screen.getAllByText("BL")[0]).toBeInTheDocument();
+  });
+
+  it("cycles with the arrows and dots when there are more cards than fit", async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 375; // one card per view
+    render(<TestimonialsSection />);
+    const dots = await screen.findAllByRole("button", { name: /Show testimonial/ });
+    expect(dots).toHaveLength(2);
+    expect(dots[0]).toHaveAttribute("aria-current", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Next testimonial" }));
+    expect(dots[1]).toHaveAttribute("aria-current", "true");
+    fireEvent.click(dots[0]);
+    expect(dots[0]).toHaveAttribute("aria-current", "true");
+    window.innerWidth = width;
+  });
+
+  it("renders nothing without testimonials", async () => {
+    sanity.reset([]);
+    const { container } = render(<TestimonialsSection />);
+    await waitFor(() => expect(routes.calls).toContain("/api/testimonials?limit=20"));
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

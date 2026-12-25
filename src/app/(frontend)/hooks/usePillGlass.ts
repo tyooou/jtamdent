@@ -12,7 +12,7 @@ const TAIL_MS = 400;
 
 const PILL_GLASS: Partial<GlassConfig> = {
   blurAmount: 0.9,
-  edgeHighlight: 0.12,
+  edgeHighlight: 0.05,
   shadowOpacity: 0.2,
   shadowSpread: 8,
   shadowOffsetY: 2,

@@ -67,6 +67,15 @@ export const metricsQuery = `*[_type == "metric"] | order(order asc, _createdAt 
   order
 }`;
 
+// photoUrl is the original upload; TestimonialsSection requests a small resized copy of it.
+export const testimonialsQuery = `*[_type == "testimonial" && defined(quote)] | order(order asc, name asc) [0...$limit] {
+  "id": _id,
+  name,
+  "role": coalesce(role, null),
+  quote,
+  "photoUrl": photo.asset->url
+}`;
+
 export const companiesQuery = `*[_type == "company" && defined(logo.asset)] | order(order asc, name asc) [0...$limit] {
   "id": _id,
   name,

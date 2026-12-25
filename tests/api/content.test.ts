@@ -12,6 +12,7 @@ import { GET as getAbout } from "@/app/api/about/route";
 import { GET as getLandingVideos } from "@/app/api/landing-videos/route";
 import { GET as getMetrics } from "@/app/api/metrics/route";
 import { GET as getCompanies } from "@/app/api/companies/route";
+import { GET as getTestimonials } from "@/app/api/testimonials/route";
 import { GET as getPhotos } from "@/app/api/photos/route";
 import { GET as getProfile } from "@/app/api/profile/route";
 import { GET as getRecentWorks } from "@/app/api/recent-works/route";
@@ -41,6 +42,7 @@ describe("caching", () => {
       await getProfile(),
       await getMetrics(req("/api/metrics")),
       await getCompanies(req("/api/companies")),
+      await getTestimonials(req("/api/testimonials")),
       await getRecentWorks(req("/api/recent-works")),
       await getLandingVideos(req("/api/landing-videos?type=desktop")),
     ]) {
@@ -192,6 +194,19 @@ describe("GET /api/companies", () => {
   it("returns empty docs when none exist, so the carousel renders nothing", async () => {
     sanity.reset([]);
     expect(await (await getCompanies(req("/api/companies"))).json()).toEqual({ docs: [] });
+  });
+});
+
+describe("GET /api/testimonials", () => {
+  it("returns testimonials with a quote, in display order, respecting limit", async () => {
+    const body = await (await getTestimonials(req("/api/testimonials?limit=20"))).json();
+    expect(body.docs.map((d: { name: string }) => d.name)).toEqual(["Dr Ava Chen", "Dr Ben Lee"]);
+    expect((await (await getTestimonials(req("/api/testimonials?limit=1"))).json()).docs).toHaveLength(1);
+  });
+
+  it("returns empty docs when none exist, so the section renders nothing", async () => {
+    sanity.reset([]);
+    expect(await (await getTestimonials(req("/api/testimonials"))).json()).toEqual({ docs: [] });
   });
 });
 

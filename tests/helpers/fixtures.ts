@@ -30,6 +30,7 @@ export function buildDataset() {
   const workVideo = fileAsset("work-video", "mp4", "video/mp4");
   const logoA = imageAsset("logo-a", 400, 100);
   const logoB = imageAsset("logo-b", 300, 300);
+  const avatarA = imageAsset("avatar-a", 400, 400);
 
   const photos = photoAssets.map((asset, i) => ({
     _id: `photo-${i + 1}`,
@@ -50,6 +51,7 @@ export function buildDataset() {
     workVideo,
     logoA,
     logoB,
+    avatarA,
     ...photos,
     // Uploaded without an image yet: must not reach the gallery.
     { _id: "photo-no-image", _type: "photo", _createdAt: at(28), _updatedAt: at(28), title: "Missing image", category: "commercial" },
@@ -74,6 +76,12 @@ export function buildDataset() {
     { _id: "metric-a", _type: "metric", _createdAt: at(2), _updatedAt: at(2), title: "Hours of content", description: "Hours", number: 400, isPlused: true, order: 0 },
     { _id: "company-b", _type: "company", _createdAt: at(1), _updatedAt: at(1), name: "Beta Dental", order: 1, logo: { _type: "image", ...ref(logoB) } },
     { _id: "company-a", _type: "company", _createdAt: at(2), _updatedAt: at(2), name: "Acme Orthodontics", website: "https://acme.example", order: 0, logo: { _type: "image", ...ref(logoA) } },
+    { _id: "testimonial-b", _type: "testimonial", _createdAt: at(1), _updatedAt: at(1), name: "Dr Ben Lee", quote: "Easy to work with.", order: 1 },
+    { _id: "testimonial-a", _type: "testimonial", _createdAt: at(2), _updatedAt: at(2), name: "Dr Ava Chen", role: "Principal Dentist", quote: "The photos transformed our website.", order: 0, photo: { _type: "image", ...ref(avatarA) } },
+    // No quote yet: must not reach the carousel.
+    { _id: "testimonial-empty", _type: "testimonial", _createdAt: at(3), _updatedAt: at(3), name: "Draft person", order: 2 },
+    // Unpublished edits are never served.
+    { _id: "drafts.testimonial-a", _type: "testimonial", _createdAt: at(4), _updatedAt: at(4), name: "Draft edit", quote: "Unpublished", order: 0 },
     // No logo uploaded yet: must not reach the carousel.
     { _id: "company-no-logo", _type: "company", _createdAt: at(3), _updatedAt: at(3), name: "No logo", order: 2 },
 

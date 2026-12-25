@@ -78,6 +78,14 @@ describe("GROQ queries", () => {
     expect(docs[0]).toMatchObject({ url: "https://cdn.sanity.io/images/test/production/logo-a-400x100.jpg", width: 400, height: 100 });
   });
 
+  it("testimonials: display order, only those with a quote, photo optional", async () => {
+    const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.testimonialsQuery, { limit: 20 });
+    expect(docs).toEqual([
+      { id: "testimonial-a", name: "Dr Ava Chen", role: "Principal Dentist", quote: "The photos transformed our website.", photoUrl: "https://cdn.sanity.io/images/test/production/avatar-a-400x400.jpg" },
+      { id: "testimonial-b", name: "Dr Ben Lee", role: null, quote: "Easy to work with.", photoUrl: null },
+    ]);
+  });
+
   it("metrics: sorted by display order, isPlused defaults to true", async () => {
     const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.metricsQuery, { limit: 10 });
     expect(docs.map((d) => [d.title, d.number, d.isPlused, d.order])).toEqual([
