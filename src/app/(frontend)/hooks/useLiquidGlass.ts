@@ -11,12 +11,36 @@ import type { GlassConfig } from "@ybouane/liquidglass";
 type Instance = {
   destroy(): void;
   markChanged(element?: HTMLElement): void;
-  capture?: { captureElement(element: HTMLElement, force?: boolean): Promise<void> };
+  capture?: GlassCapture;
 };
 
+/** The library's internal page-snapshot tool (`HtmlCapture`), as used here. */
+export type GlassCapture = {
+    captureElement(element: HTMLElement, force?: boolean): Promise<void>;
+    // Rasterises an element by itself (transparent where it has no background).
+    captureToCanvas?(element: HTMLElement, cssW: number, cssH: number): Promise<HTMLCanvasElement | null>;
+    // Sections with a snapshot in progress. captureElement silently ignores a request for one.
+    _capturing?: Set<HTMLElement>;
+};
+
+// Dispatched (bubbling) from an element whose look changed in a way the glass can't detect, such as
+// a framer-motion animation that ran off the main thread. See refreshGlass.
+const REFRESH_EVENT = "liquidglass:refresh";
+
+/**
+ * Tells any liquid glass over `element` to re-photograph it. For changes the glass can't detect by
+ * itself: it watches DOM mutations and image loads, but framer-motion runs many animations through
+ * the Web Animations API, which changes neither (the recent works carousel sliding, for example).
+ */
+export function refreshGlass(element: Element | null) {
+  element?.dispatchEvent(new Event(REFRESH_EVENT, { bubbles: true }));
+}
+
 // Wait this long after the last change in a section before re-photographing it, so a burst of
-// updates (a count-up, a grid filling in) costs one capture.
-const RECAPTURE_DELAY = 300;
+// updates (a count-up, a grid filling in) costs one capture. Longer than the media fade-in
+// (400ms, .media-fade in globals.css), so the snapshot is taken once a loaded image's skeleton
+// background has cleared.
+const RECAPTURE_DELAY = 500;
 
 /**
  * Re-photographs a section of the page whenever its content changes. The library photographs each
@@ -32,19 +56,29 @@ function watchContent(root: HTMLElement, glass: HTMLElement, instance: Instance)
     return el instanceof HTMLElement && el !== glass ? el : null;
   };
 
-  const recapture = (node: Node | null) => {
-    const section = sectionOf(node);
-    if (!section) return;
+  const schedule = (section: HTMLElement) => {
     window.clearTimeout(timers.get(section));
     timers.set(
       section,
       window.setTimeout(() => {
         timers.delete(section);
+        // The library drops a request while a snapshot of the section is still being taken, and
+        // that one started before this change. A large section (a photo grid) takes long enough
+        // for this to happen, leaving the glass on a stale snapshot, so try again later.
+        if (instance.capture?._capturing?.has(section)) {
+          schedule(section);
+          return;
+        }
         // force=true keeps the old snapshot on screen until the new one is ready.
         instance.capture?.captureElement(section, true).catch(() => {});
         instance.markChanged(section);
       }, RECAPTURE_DELAY),
     );
+  };
+
+  const recapture = (node: Node | null) => {
+    const section = sectionOf(node);
+    if (section) schedule(section);
   };
 
   const observer = new MutationObserver((mutations) => {
@@ -60,10 +94,12 @@ function watchContent(root: HTMLElement, glass: HTMLElement, instance: Instance)
   // Images and video posters finishing loading don't mutate the DOM. `load` doesn't bubble.
   const onLoad = (event: Event) => recapture(event.target as Node);
   root.addEventListener("load", onLoad, true);
+  root.addEventListener(REFRESH_EVENT, onLoad);
 
   return () => {
     observer.disconnect();
     root.removeEventListener("load", onLoad, true);
+    root.removeEventListener(REFRESH_EVENT, onLoad);
     for (const id of timers.values()) window.clearTimeout(id);
   };
 }
@@ -116,11 +152,25 @@ function followMotion(glass: HTMLElement, instance: Instance): () => void {
  */
 export type GlassStatus = "pending" | "ready" | "failed";
 
+/**
+ * A canvas among the root's children that the glass should show live, repainted every frame while
+ * `active` (the landing video mirror; see lib/landingMirror.ts). `paint` must be a stable function.
+ * When it stops being active the canvas is cleared, so a stale frame never stays in the glass.
+ */
+export type LiveCanvas = {
+  ref: RefObject<HTMLCanvasElement | null>;
+  active: boolean;
+  // `capture` is the instance's snapshot tool, for painting HTML into the canvas.
+  paint: (canvas: HTMLCanvasElement, capture?: GlassCapture) => void;
+};
+
 export function useLiquidGlass(
   glassRef: RefObject<HTMLElement | null>,
   config: Partial<GlassConfig>,
+  live?: LiveCanvas,
 ): GlassStatus {
   const [status, setStatus] = useState<GlassStatus>("pending");
+  const [instance, setInstance] = useState<Instance | null>(null);
   const configJson = JSON.stringify(config);
 
   // The library re-reads `data-config` through a MutationObserver, so updates apply live.
@@ -147,6 +197,7 @@ export function useLiquidGlass(
           return;
         }
         instance = created;
+        setInstance(created);
         const stopContent = watchContent(root, el, created);
         const stopMotion = followMotion(el, created);
         stopWatching = () => {
@@ -177,8 +228,29 @@ export function useLiquidGlass(
       cancelAnimationFrame(frame);
       stopWatching?.();
       instance?.destroy();
+      setInstance(null);
     };
   }, [glassRef]);
+
+  const liveRef = live?.ref;
+  const liveActive = live?.active ?? false;
+  const livePaint = live?.paint;
+  useEffect(() => {
+    const canvas = liveRef?.current;
+    if (!instance || !canvas || !livePaint || !liveActive) return;
+    let frame = 0;
+    const tick = () => {
+      livePaint(canvas, instance.capture);
+      instance.markChanged(canvas);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+      instance.markChanged(canvas);
+    };
+  }, [instance, liveRef, liveActive, livePaint]);
 
   return status;
 }

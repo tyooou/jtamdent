@@ -3,19 +3,15 @@
 import { useEffect, useState, type RefObject } from "react";
 import type { GlassConfig } from "@ybouane/liquidglass";
 import type { GlassStatus } from "./useLiquidGlass";
+import { paintLandingVideo } from "../lib/landingMirror";
 
 type Instance = { destroy(): void; markChanged(element?: HTMLElement): void };
 
-// The hero's darkening overlay (LandingVideo: bg-black opacity-40), reproduced in the mirror so
-// the buttons refract the video as it actually looks behind them.
-const HERO_OVERLAY = 0.4;
 // Keep refreshing this long after leaving the top, so the buttons' fade-out isn't frozen.
 const TAIL_MS = 400;
-// Canvas resolution cap; the mirror is blurred and refracted, so 2x is plenty.
-const MAX_DPR = 2;
 
 const PILL_GLASS: Partial<GlassConfig> = {
-  blurAmount: 0.15,
+  blurAmount: 0.9,
   edgeHighlight: 0.12,
   shadowOpacity: 0.2,
   shadowSpread: 8,
@@ -29,47 +25,9 @@ const PRIMARY_GLASS: Partial<GlassConfig> = {
   edgeHighlight: 0.3,
 };
 
-/**
- * Draws the part of the landing video behind `nav` into `canvas`, matching the video's
- * object-cover crop and the hero overlay. Black when the video isn't playable yet.
- */
+/** The landing video behind the bar, black where there is none (the buttons are over the hero). */
 function drawMirror(nav: HTMLElement, canvas: HTMLCanvasElement) {
-  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-  const w = Math.max(1, Math.round(nav.offsetWidth * dpr));
-  const h = Math.max(1, Math.round(nav.offsetHeight * dpr));
-  if (canvas.width !== w) canvas.width = w;
-  if (canvas.height !== h) canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.fillStyle = "#000";
-  ctx.fillRect(0, 0, w, h);
-
-  const video = document.querySelector<HTMLVideoElement>(
-    "video[data-landing-video]",
-  );
-  if (video && video.readyState >= 2 && video.videoWidth) {
-    const vr = video.getBoundingClientRect();
-    const nr = nav.getBoundingClientRect();
-    const scale = Math.max(
-      vr.width / video.videoWidth,
-      vr.height / video.videoHeight,
-    );
-    const left = vr.left + (vr.width - video.videoWidth * scale) / 2;
-    const top = vr.top + (vr.height - video.videoHeight * scale) / 2;
-    ctx.drawImage(
-      video,
-      (nr.left - left) / scale,
-      (nr.top - top) / scale,
-      nr.width / scale,
-      nr.height / scale,
-      0,
-      0,
-      w,
-      h,
-    );
-  }
-  ctx.fillStyle = `rgba(0, 0, 0, ${HERO_OVERLAY})`;
-  ctx.fillRect(0, 0, w, h);
+  paintLandingVideo(canvas, nav.getBoundingClientRect(), "#000");
 }
 
 /**

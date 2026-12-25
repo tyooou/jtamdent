@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentPropsWithRef } from "react";
 import { RowsPhotoAlbum } from "react-photo-album";
 import "react-photo-album/rows.css";
 import { sanityImageSrcSet, sanityImageUrl } from "@/lib/sanityImage";
 import { filterByCategory, usePagedMedia } from "../../hooks/usePagedMedia";
 import { protectImage } from "../../lib/dom";
 import Lightbox from "../../components/Lightbox";
+import { PhotoGridSkeleton } from "../../components/MediaSkeleton";
 
 type Photo = {
   id: string;
@@ -48,7 +49,7 @@ export default function PhotoGrid({ url, selectedCategory = "All" }: PhotoGridPr
 
   return (
     <div className="mt-4 md:mt-6 mb-16">
-      {images === null && <p className="text-center text-gray-500 py-12 md:py-16 text-lg md:text-xl">Loading images...</p>}
+      {images === null && <PhotoGridSkeleton />}
       {images !== null && photos.length === 0 && (
         <p className="text-center text-gray-500 py-12 md:py-16 text-lg md:text-xl">No images found for the selected category.</p>
       )}
@@ -59,11 +60,9 @@ export default function PhotoGrid({ url, selectedCategory = "All" }: PhotoGridPr
             sizes={{ size: "1168px", sizes: [{ viewport: "(max-width: 1200px)", size: "calc(100vw - 32px)" }] }}
             spacing={8}
             onClick={({ index }) => setOpenIndex(index)}
-            render={{
-              // The album supplies src, srcSet, sizes and alt; next/image can't take its layout props.
-              // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-              image: (props) => <img {...props} {...protectImage} crossOrigin="anonymous" className="select-none" />,
-            }}
+            // Each tile shimmers until its photo has loaded.
+            componentsProps={{ button: { className: "media-skeleton" } }}
+            render={{ image: (props) => <AlbumImage {...props} /> }}
           />
           <p className="mt-4 text-center text-sm text-gray-500">
             Displaying {photos.length} of {images?.length} images
@@ -91,5 +90,31 @@ export default function PhotoGrid({ url, selectedCategory = "All" }: PhotoGridPr
         </Lightbox>
       )}
     </div>
+  );
+}
+
+/**
+ * A photo in the album. It keeps the album's class (which reserves the tile's aspect ratio before
+ * the file arrives) and fades in over the tile's skeleton once loaded.
+ */
+function AlbumImage({ className, ...props }: ComponentPropsWithRef<"img">) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    // The album supplies src, srcSet, sizes and alt; next/image can't take its layout props.
+    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+    <img
+      {...props}
+      {...protectImage}
+      // A photo already in the cache can finish before React attaches onLoad.
+      ref={(el) => {
+        if (el?.complete && el.naturalWidth > 0) setLoaded(true);
+      }}
+      onLoad={() => setLoaded(true)}
+      // Stop the shimmer on a broken image too; the browser shows the alt text instead.
+      onError={() => setLoaded(true)}
+      data-loaded={loaded || undefined}
+      crossOrigin="anonymous"
+      className={`${className ?? ""} media-fade select-none`}
+    />
   );
 }

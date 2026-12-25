@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Lightbox from "./Lightbox";
 import { protectImage } from "../lib/dom";
+import { refreshGlass } from "../hooks/useLiquidGlass";
 
 interface Project {
   title: string;
@@ -94,6 +95,8 @@ export default function RecentWorksSection() {
             paddingRight: isMobile ? '16px' : '40px'
           }}
           animate={{ x: -currentIndex * (cardWidth + gap) + centerOffset }}
+          // The slide runs off the main thread, so tell the navbar glass to re-photograph it.
+          onAnimationComplete={() => refreshGlass(containerRef.current)}
           transition={{ 
             type: "spring", 
             damping: isMobile ? 25 : 20, 
@@ -135,6 +138,7 @@ export default function RecentWorksSection() {
                   opacity: 1
                 }}
                 whileTap={{ scale: 0.96 }}
+                onAnimationComplete={() => refreshGlass(containerRef.current)}
                 onClick={() => {
                   if (isCenter) {
                     setOpenIndex(i);

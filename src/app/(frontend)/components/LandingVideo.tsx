@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Slogan from "./Slogan";
+import { HERO_GRADE } from "../lib/landingMirror";
 
 // Parallax, as three depths: the page scrolls at full speed, the slogan at 80% (it drifts down
 // 0.2px per pixel scrolled) and the video at 60% (0.4px), so the video lags furthest behind.
@@ -144,7 +145,8 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   }, [isActive, isVideoReady, videoUrl]);
 
   return (
-    <div className="relative w-full min-h-screen overflow-hidden">
+    // data-landing-hero: the navbar keeps its logo white while it is over this.
+    <div data-landing-hero className="relative w-full min-h-screen overflow-hidden">
       {videoUrl && (
         <motion.video
           key={videoUrl}
@@ -179,7 +181,16 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
           </div>
         </div>
       )}
-      <div className="absolute inset-0 bg-black opacity-40 pointer-events-none" />
+      {/* The grade (HERO_GRADE, shared with the navbar glass's copy of the video): desaturate, then
+          a cool slate tint. */}
+      <div
+        className="absolute inset-0 pointer-events-none mix-blend-saturation"
+        style={{ backgroundColor: "#808080", opacity: HERO_GRADE.desaturate }}
+      />
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ backgroundColor: HERO_GRADE.tint, opacity: HERO_GRADE.tintOpacity }}
+      />
       {/* Bottom-left, inset by the same 16px / 48px as the navbar's logo from the page edge. */}
       {/* pr-10 on mobile keeps the headline clear of the scroll chevron in the bottom-right. */}
       <motion.div

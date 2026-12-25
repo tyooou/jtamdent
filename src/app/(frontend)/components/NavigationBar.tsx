@@ -13,8 +13,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Logo from "./Logo";
 import NavigationLink, { NewPageArrow } from "./NavigationLink";
 import { scrollToSection } from "../lib/dom";
-import { useLiquidGlass } from "../hooks/useLiquidGlass";
+import { useLiquidGlass, type GlassCapture } from "../hooks/useLiquidGlass";
 import { usePillGlass } from "../hooks/usePillGlass";
+import { paintLandingVideo } from "../lib/landingMirror";
 
 // The bar turns into glass past this scroll offset, and back below it.
 const SCROLL_THRESHOLD = 40;
@@ -41,12 +42,28 @@ const LOGO_COMPACT_SIZE = 24; // text-2xl
 const glassConfig = (radius: number) => ({
   cornerRadius: 30,
   zRadius: radius,
-  blurAmount: 0.7,
+  blurAmount: 0.9,
   refraction: 0.3,
   shadowOpacity: 0.16,
   shadowSpread: 14,
   shadowOffsetY: 4,
 });
+
+// The compact bar's glass can't see the landing video (it is outside the page), so while the bar
+// is over the hero a hidden canvas behind it is repainted with the video every frame.
+const paintBarMirror = (canvas: HTMLCanvasElement, capture?: GlassCapture) =>
+  paintLandingVideo(canvas, canvas.getBoundingClientRect(), undefined, capture);
+// Past this much scroll beyond one viewport the hero is out of sight.
+const HERO_MARGIN = 100;
+
+/** Whether the logo's middle is still over the landing video (LandingVideo's data-landing-hero). */
+function logoOverHero(logo: HTMLElement | null): boolean {
+  const hero = document.querySelector("[data-landing-hero]");
+  if (!logo || !hero) return false;
+  const l = logo.getBoundingClientRect();
+  // Off the home page the hero is display: none, so its bottom is 0.
+  return hero.getBoundingClientRect().bottom > l.top + l.height / 2;
+}
 
 // `primary` renders the item as a black pill (the call to action).
 type NavItem = { primary?: boolean } & (
@@ -71,15 +88,23 @@ export default function NavigationBar() {
   const [isMobile, setIsMobile] = useState(false);
   const [isSmallHeight, setIsSmallHeight] = useState(false);
   const [compactWidth, setCompactWidth] = useState(0);
+  const [nearHero, setNearHero] = useState(true);
+  // The logo stays white over the landing video, also once the bar is compact.
+  const [logoOnHero, setLogoOnHero] = useState(true);
 
   const navRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
   const mirrorRef = useRef<HTMLCanvasElement>(null);
+  const barMirrorRef = useRef<HTMLCanvasElement>(null);
 
   // Pages without the landing video have nothing to sit transparently over.
   const compact = scrolled || !isHome;
   const radius = (isMobile ? COMPACT_HEIGHT_MOBILE : COMPACT_HEIGHT) / 2;
-  const glass = useLiquidGlass(navRef, glassConfig(radius));
+  const glass = useLiquidGlass(navRef, glassConfig(radius), {
+    ref: barMirrorRef,
+    active: isHome && compact && nearHero,
+    paint: paintBarMirror,
+  });
   // The buttons are liquid glass over the landing video, and solid once the bar is compact.
   const pillGlass = usePillGlass(navRef, mirrorRef, {
     enabled: isHome,
@@ -111,7 +136,9 @@ export default function NavigationBar() {
   // Measure the compact desktop width from the content, so the bar hugs its items.
   const measure = useCallback(() => {
     const logo = logoRef.current;
-    const pills = navRef.current?.querySelectorAll<HTMLElement>(":scope > .nav-pill:not(.nav-burger)");
+    const pills = navRef.current?.querySelectorAll<HTMLElement>(
+      ":scope > .nav-pill:not(.nav-burger)",
+    );
     if (!logo || !pills?.length || pills[0].offsetWidth === 0) return;
     // From the first button's left edge to the last one's right edge (offsets ignore transforms).
     const first = pills[0];
@@ -138,6 +165,8 @@ export default function NavigationBar() {
       setIsSmallHeight(window.innerHeight < 700);
       if (window.innerWidth >= MOBILE_BREAKPOINT) setMobileMenuOpen(false);
       setScrolled(window.scrollY >= SCROLL_THRESHOLD);
+      setNearHero(window.scrollY < window.innerHeight + HERO_MARGIN);
+      setLogoOnHero(logoOverHero(logoRef.current));
       measure();
     };
     handleResize();
@@ -153,6 +182,8 @@ export default function NavigationBar() {
       frame = requestAnimationFrame(() => {
         frame = 0;
         setScrolled(window.scrollY >= SCROLL_THRESHOLD);
+        setNearHero(window.scrollY < window.innerHeight + HERO_MARGIN);
+        setLogoOnHero(logoOverHero(logoRef.current));
       });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -224,6 +255,15 @@ export default function NavigationBar() {
   return (
     <>
       <div className="site-navbar-wrapper h-16 md:h-28" aria-hidden="true" />
+      {/* The landing video behind the compact bar, for its glass (paintBarMirror). It has to be a
+          child of the page's root, like the bar; never shown itself. */}
+      {isHome && (
+        <canvas
+          ref={barMirrorRef}
+          className="nav-bar-mirror"
+          aria-hidden="true"
+        />
+      )}
       <nav
         ref={navRef}
         aria-label="Main"
@@ -236,6 +276,7 @@ export default function NavigationBar() {
         }`}
         data-compact={compact || undefined}
         data-glass={glass}
+        data-logo-light={(isHome && logoOnHero) || undefined}
         data-pill-glass={isHome ? pillGlass : undefined}
         style={{
           width,
@@ -247,7 +288,9 @@ export default function NavigationBar() {
         <span className="nav-layer nav-veil" aria-hidden="true" />
         {/* What the buttons' glass refracts at the top of the home page: usePillGlass paints the
             landing video behind the bar into it every frame. Never shown itself. */}
-        {isHome && <canvas ref={mirrorRef} className="nav-mirror" aria-hidden="true" />}
+        {isHome && (
+          <canvas ref={mirrorRef} className="nav-mirror" aria-hidden="true" />
+        )}
 
         <Logo ref={logoRef} isScrolled={compact} />
 
@@ -257,7 +300,9 @@ export default function NavigationBar() {
           renderItem(
             item,
             // Written out in full so Tailwind's class scanner sees each class.
-            item.primary ? "nav-pill hidden md:inline-flex ml-16" : "nav-pill hidden md:inline-flex",
+            item.primary
+              ? "nav-pill hidden md:inline-flex ml-16"
+              : "nav-pill hidden md:inline-flex",
             item.label,
           ),
         )}

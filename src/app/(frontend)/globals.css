@@ -103,6 +103,17 @@ body.landing-loading .site-navbar {
     --nav-pill-hover: rgb(0 0 0 / 0.24);
     --nav-pill-active: rgb(0 0 0 / 0.32);
   }
+  /* The video mirror the compact bar's glass refracts over the hero (a strip covering the bar and
+     its shadow). The library draws it; it is never displayed. */
+  .nav-bar-mirror {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100px;
+    visibility: hidden;
+    pointer-events: none;
+  }
   /* The video mirror the button glass refracts. The library draws it; it is never displayed. */
   .site-navbar > .nav-mirror {
     position: absolute;
@@ -147,7 +158,14 @@ body.landing-loading .site-navbar {
   .nav-logo {
     color: inherit;
     border-radius: 6px;
-    transition: font-size var(--nav-morph) var(--nav-ease);
+    transition:
+      font-size var(--nav-morph) var(--nav-ease),
+      color var(--nav-fade) var(--nav-ease-out);
+  }
+  /* The logo stays white while it is over the landing video, also on the compact bar (whose glass
+     shows the dark video there), and fades to black once the video has scrolled out from under it. */
+  .site-navbar[data-logo-light] > .nav-logo {
+    color: #ffffff;
   }
   .nav-logo:focus-visible {
     outline: 2px solid currentColor;
@@ -392,6 +410,177 @@ body.landing-loading .site-navbar {
     }
     .company-set[data-clone] {
       display: none;
+    }
+  }
+}
+
+/* Media loading skeletons (photography and videography). A grey block with a light band sweeping
+   across it; the band is a transformed pseudo-element, so the sweep stays on the compositor.
+   Images inside fade in over the grey once loaded (.media-fade + data-loaded), and the sweep stops.
+   Not in a layer, and doubled for the album's tiles: react-photo-album's own stylesheet (loaded
+   after this one) resets its buttons' background. */
+.media-skeleton,
+.react-photo-album--button.media-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #f0f0f2;
+  /* Fades out as the image fades in (.media-fade), so it is a cross-fade. */
+  transition: background-color 400ms cubic-bezier(0, 0, 0.2, 1);
+}
+/* Clear the grey once loaded. Not just hidden behind the image: the liquid glass draws the live
+   images first, then a snapshot of the page on top that leaves them out, so an opaque background
+   left behind an image would cover it in the glass. */
+.media-skeleton:has(.media-fade[data-loaded]) {
+  background-color: transparent;
+}
+.media-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  transform: translateX(-100%);
+  animation: media-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.media-skeleton:has(.media-fade[data-loaded])::after {
+  display: none;
+}
+@keyframes media-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Above the shimmer; transparent until it has loaded. */
+.media-fade {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 400ms cubic-bezier(0, 0, 0.2, 1);
+}
+.media-fade[data-loaded] {
+  opacity: 1;
+}
+/* The album's images are in normal flow, so z-index needs a position. */
+.react-photo-album--image.media-fade {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-skeleton::after {
+    display: none;
+  }
+  .media-fade {
+    transition-duration: 150ms;
+  }
+}
+
+/*
+ * Photo/video category filter (MediaFilters.tsx). In flow it is a plain row with a hairline under
+ * it; once stuck below the navbar (data-stuck) it becomes a capsule like the compact navbar: it
+ * narrows, rounds off, and its WebGL glass (data-glass, the canvas the library injects) fades in,
+ * over solid white until the glass is ready. Same timing and easing as the navbar's morph.
+ */
+@layer components {
+  .media-filters {
+    --filters-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --filters-ease-out: cubic-bezier(0, 0, 0.2, 1);
+    border-radius: 0;
+    box-shadow: inset 0 -1px 0 #f3f4f6;
+    transition:
+      width 500ms var(--filters-ease),
+      padding 500ms var(--filters-ease),
+      border-radius 500ms var(--filters-ease),
+      box-shadow 300ms var(--filters-ease-out);
+  }
+  .media-filters[data-stuck] {
+    border-radius: 26px;
+    box-shadow: inset 0 -1px 0 transparent;
+  }
+  .media-filters > * {
+    position: relative;
+  }
+  .media-filters > canvas {
+    opacity: 0;
+    transition: opacity 300ms var(--filters-ease-out);
+  }
+  .media-filters[data-stuck][data-glass="ready"] > canvas {
+    opacity: 1;
+  }
+  .media-filters > .media-filters-veil {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: #ffffff;
+    opacity: 0;
+    transition: opacity 300ms var(--filters-ease-out);
+  }
+  .media-filters[data-stuck] > .media-filters-veil {
+    opacity: 1;
+  }
+  .media-filters[data-stuck][data-glass="ready"] > .media-filters-veil {
+    opacity: 0.12;
+  }
+
+  /* The buttons match the navbar's: light grey, the selected one black like "Talk to Us". */
+  .media-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 18px;
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    color: #0a0a0a;
+    background-color: #ededef;
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--filters-ease-out),
+      color 150ms var(--filters-ease-out),
+      transform 100ms var(--filters-ease-out);
+  }
+  @media (min-width: 768px) {
+    .media-filter {
+      padding: 0 16px;
+    }
+  }
+  .media-filter:hover {
+    background-color: #e4e4e7;
+  }
+  .media-filter:active {
+    transform: scale(0.97);
+  }
+  .media-filter[aria-pressed="true"] {
+    color: #ffffff;
+    background-color: #0a0a0a;
+  }
+  .media-filter[aria-pressed="true"]:hover {
+    background-color: #27272a;
+  }
+  .media-filter:focus-visible {
+    outline: 2px solid #0a0a0a;
+    outline-offset: 2px;
+  }
+  @supports (corner-shape: squircle) {
+    .media-filter {
+      corner-shape: squircle;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .media-filters {
+      transition: box-shadow 150ms linear, border-radius 150ms linear;
+    }
+    .media-filters > canvas,
+    .media-filters > .media-filters-veil {
+      transition: opacity 150ms linear;
+    }
+    .media-filter:active {
+      transform: none;
     }
   }
 }
