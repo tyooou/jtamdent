@@ -1215,3 +1215,27 @@ body.landing-loading .site-navbar {
 html[data-nav-hidden] .media-filters {
   top: 12px;
 }
+
+/* Page changes (PageTransition.tsx): a white cover fades in over the old page and out over the new
+   one. Under the navbar (z-50), which stays in view. Blocks clicks only while it is showing. */
+@layer components {
+  .page-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .page-cover[data-covered] {
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: 280ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-cover {
+      transition: none;
+    }
+  }
+}

@@ -7,12 +7,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 import Logo from "./Logo";
 import NavigationLink, { NewPageArrow } from "./NavigationLink";
 import { scrollToSection } from "../lib/dom";
+import { transitionTo } from "./PageTransition";
 
 // The bar turns into frosted glass past this scroll offset, and back below it.
 const SCROLL_THRESHOLD = 40;
@@ -74,7 +75,6 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function NavigationBar() {
   const pathname = usePathname();
-  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const isHome = pathname === "/" || pathname === "";
 
@@ -104,19 +104,22 @@ export default function NavigationBar() {
       scrollToSection(section);
       return;
     }
-    router.push("/");
-    // The home page renders after navigation; retry for a few frames until the section exists.
+    // Through the white page fade (PageTransition), so it matches link clicks.
+    transitionTo("/");
+    // The home page renders after the fade and navigation, and page scrolling stays locked until
+    // the landing video's splash has gone (body.landing-loading). Retry until both, for up to
+    // about five seconds.
     let attempts = 0;
     const tryScroll = () => {
       const element = document.getElementById(section);
-      if (element && element.offsetTop > 0) {
+      if (element && element.offsetTop > 0 && !document.body.classList.contains("landing-loading")) {
         scrollToSection(section);
-      } else if (attempts < 20) {
+      } else if (attempts < 300) {
         attempts++;
         requestAnimationFrame(tryScroll);
       }
     };
-    setTimeout(tryScroll, 350);
+    setTimeout(tryScroll, 600);
   };
 
   // Measure the compact desktop width from the content, so the bar hugs its items.
