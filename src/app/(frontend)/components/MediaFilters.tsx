@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useLiquidGlass } from "../hooks/useLiquidGlass";
 
 type MediaFiltersProps = {
   categories: string[];
@@ -21,24 +20,11 @@ const PAD_LEFT = 20; // before the "Show" label
 const PAD_RIGHT = 8; // after the last button
 const MOBILE_BREAKPOINT = 768;
 
-// The navbar's glass material (NavigationBar's glassConfig), as a capsule.
-const GLASS = {
-  cornerRadius: HEIGHT / 2,
-  zRadius: HEIGHT / 2,
-  blurAmount: 0.9,
-  refraction: 0.3,
-  shadowOpacity: 0.16,
-  shadowSpread: 14,
-  shadowOffsetY: 4,
-};
-
 /**
  * The category filter above the photo and video grids. It sticks below the navbar, and once stuck
- * it turns into a liquid-glass capsule like the navbar: it narrows to fit its buttons (desktop),
- * rounds off, and the glass fades in. Scrolling back up reverses it.
- *
- * The element is the glass element for `useLiquidGlass`, so it must stay a direct child of the
- * section (the library's root). Its height never changes, so sticking doesn't move the grid.
+ * it turns into a frosted glass capsule like the navbar (.media-filters-veil in globals.css): it
+ * narrows to fit its buttons (desktop), rounds off, and the glass fades in. Scrolling back up
+ * reverses it. Its height never changes, so sticking doesn't move the grid.
  */
 export default function MediaFilters({
   categories,
@@ -50,7 +36,6 @@ export default function MediaFilters({
   const [stuck, setStuck] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [compactWidth, setCompactWidth] = useState(0);
-  const glass = useLiquidGlass(barRef, GLASS);
 
   // The capsule hugs the label and buttons; their width doesn't depend on the bar's own width.
   const measure = useCallback(() => {
@@ -101,7 +86,6 @@ export default function MediaFilters({
       // Sticks 12px below the compact navbar (56px + 12px pull-down; 52px + 8px on mobile).
       className="media-filters sticky top-[68px] lg:top-20 z-20 mx-auto my-2 flex items-center"
       data-stuck={stuck || undefined}
-      data-glass={glass}
       style={{
         width,
         height: HEIGHT,

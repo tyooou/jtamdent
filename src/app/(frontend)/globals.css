@@ -42,13 +42,12 @@ body.landing-loading .site-navbar {
 @layer components {
   /*
    * Navigation bar (NavigationBar.tsx). Two states:
-   * - top of the home page: transparent, full width, white text over the landing video;
-   * - compact (data-compact): a liquid-glass capsule, narrower, pulled down, black text.
-   * The glass itself is a WebGL canvas that @ybouane/liquidglass injects as the bar's first child;
-   * data-glass is the library's status. Until it is "ready" (or if it "failed") the compact bar is
-   * solid white; when it is ready the glass fades in as the white fades down to a light tint.
-   * Width and height animate (not transforms) because the library reads the bar's real size.
-   * The bar is position: fixed, so this reflows only the bar, not the page.
+   * - top of the home page: transparent, full width, white text over the landing video, with the
+   *   buttons as small frosted glass pills;
+   * - compact (data-compact): a frosted glass capsule (CSS backdrop-filter under a mostly white
+   *   veil), narrower, pulled down, black text. Over a dark section (data-over-dark) the veil is
+   *   dark instead.
+   * The bar is position: fixed, so animating its width and height reflows only the bar.
    */
   .site-navbar {
     --nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -57,18 +56,21 @@ body.landing-loading .site-navbar {
     --nav-fade: 300ms;
     --nav-hover: 150ms;
     --nav-press: 100ms;
+    /* Sliding out of view and back (data-hidden): longer, easing in and out gently. */
+    --nav-slide: 800ms;
+    --nav-slide-ease: cubic-bezier(0.65, 0, 0.35, 1);
     --nav-fg: #ffffff;
     --nav-pill: rgb(255 255 255 / 0.12);
     --nav-pill-hover: rgb(255 255 255 / 0.22);
     --nav-pill-active: rgb(255 255 255 / 0.3);
-    --nav-veil: 0.12;
+    --nav-veil: 0.72;
 
     color: var(--nav-fg);
     transition:
       width var(--nav-morph) var(--nav-ease),
       height var(--nav-morph) var(--nav-ease),
       padding var(--nav-morph) var(--nav-ease),
-      transform var(--nav-morph) var(--nav-ease),
+      transform var(--nav-slide) var(--nav-slide-ease),
       color var(--nav-fade) var(--nav-ease-out);
   }
   /* Compact bar: the buttons are solid (Contact stays solid black, see .nav-pill-primary). */
@@ -88,62 +90,25 @@ body.landing-loading .site-navbar {
     color: var(--nav-fg);
   }
 
-  /*
-   * At the top of the home page the buttons are WebGL liquid glass (usePillGlass): the library
-   * injects a canvas as each button's first child. It paints below the button's own background,
-   * so the background clears to let the glass show, keeping a light tint for hover and press.
-   * Until the glass is ready (data-pill-glass) the buttons keep a plain white tint.
-   */
-  .site-navbar > .nav-pill > canvas {
-    opacity: 0;
-    transition: opacity var(--nav-fade) var(--nav-ease-out);
+  /* At the top of the home page the buttons are small frosted glass pills over the video (white
+     tint; "Talk to Us" a dark one). */
+  .site-navbar:not([data-compact]) > .nav-pill {
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08);
   }
-  .site-navbar:not([data-compact])[data-pill-glass="ready"] > .nav-pill > canvas {
-    opacity: 1;
-  }
-  .site-navbar:not([data-compact])[data-pill-glass="ready"] {
-    --nav-pill: transparent;
-    --nav-pill-hover: rgb(255 255 255 / 0.1);
-    --nav-pill-active: rgb(255 255 255 / 0.18);
-  }
-  /* Contact: dark liquid glass at the top (darker material plus a dark tint). */
-  .site-navbar:not([data-compact])[data-pill-glass="ready"] > .nav-pill-primary {
-    --nav-pill: rgb(0 0 0 / 0.12);
-    --nav-pill-hover: rgb(0 0 0 / 0.24);
-    --nav-pill-active: rgb(0 0 0 / 0.32);
-  }
-  /* The video mirror the compact bar's glass refracts over the hero (a strip covering the bar and
-     its shadow). The library draws it; it is never displayed. */
-  .nav-bar-mirror {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100px;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  /* The video mirror the button glass refracts. The library draws it; it is never displayed. */
-  .site-navbar > .nav-mirror {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    visibility: hidden;
-    pointer-events: none;
+  .site-navbar:not([data-compact]) > .nav-pill-primary {
+    --nav-pill: rgb(0 0 0 / 0.32);
+    --nav-pill-hover: rgb(0 0 0 / 0.42);
+    --nav-pill-active: rgb(0 0 0 / 0.5);
   }
   .site-navbar > .nav-logo {
     margin-right: auto;
   }
   .site-navbar > * {
     position: relative;
-  }
-  .site-navbar > canvas {
-    opacity: 0;
-    transition: opacity var(--nav-fade) var(--nav-ease-out);
-  }
-  .site-navbar[data-compact][data-glass="ready"] > canvas {
-    opacity: 1;
   }
 
   .site-navbar > .nav-layer {
@@ -153,24 +118,32 @@ body.landing-loading .site-navbar {
     pointer-events: none;
     opacity: 0;
   }
+  /* The compact bar's frosted glass: the page behind blurred and saturated, under the veil's
+     mostly white tint (--nav-veil), with a soft shadow. */
   .nav-veil {
-    background: #ffffff;
+    background-color: rgb(255 255 255 / var(--nav-veil));
     transition:
       opacity var(--nav-fade) var(--nav-ease-out),
       background-color var(--nav-fade) var(--nav-ease-out);
   }
   .site-navbar[data-compact] > .nav-veil {
     opacity: 1;
-  }
-  .site-navbar[data-compact][data-glass="ready"] > .nav-veil {
-    opacity: var(--nav-veil);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    box-shadow:
+      0 4px 14px rgb(0 0 0 / 0.12),
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
   }
   /* Over a dark section (data-over-dark, see NavigationBar): a dark veil, mostly opaque. */
   .site-navbar[data-compact][data-over-dark] > .nav-veil {
-    background-color: #111113;
+    background-color: rgb(17 17 19 / 0.82);
   }
-  .site-navbar[data-compact][data-glass="ready"][data-over-dark] > .nav-veil {
-    opacity: 0.82;
+  /* "Talk to Us" turns white there, or the black pill would vanish into the dark bar. */
+  .site-navbar[data-compact][data-over-dark] > .nav-pill-primary {
+    --nav-pill: #ffffff;
+    --nav-pill-hover: #e4e4e7;
+    --nav-pill-active: #d9d9dc;
+    color: #0a0a0a;
   }
 
   .nav-logo {
@@ -180,9 +153,9 @@ body.landing-loading .site-navbar {
       font-size var(--nav-morph) var(--nav-ease),
       color var(--nav-fade) var(--nav-ease-out);
   }
-  /* The logo stays white while it is over the landing video, also on the compact bar (whose glass
-     shows the dark video there), and fades to black once the video has scrolled out from under it.
-     It turns white again over a dark section (data-nav-dark, such as Services). */
+  /* The logo is white over the landing video while the bar is clear (at the top), and black on
+     the compact bar's nearly white frosted glass. It turns white over a dark section
+     (data-nav-dark, such as Services), where the compact bar has a dark veil. */
   .site-navbar[data-logo-light] > .nav-logo {
     color: #ffffff;
   }
@@ -242,10 +215,6 @@ body.landing-loading .site-navbar {
     .nav-pill,
     .nav-menu {
       corner-shape: squircle;
-    }
-    /* Over the video the WebGL glass is a capsule, so the hover tint must be one too. */
-    .site-navbar:not([data-compact])[data-pill-glass="ready"] > .nav-pill {
-      corner-shape: round;
     }
   }
 
@@ -326,13 +295,9 @@ body.landing-loading .site-navbar {
 
   @media (prefers-reduced-motion: reduce) {
     /* No movement: size and position snap, only the glass and the text colour fade. */
-    .site-navbar > .nav-pill > canvas {
-      transition: opacity 150ms linear;
-    }
     .site-navbar {
       transition: color 150ms linear;
     }
-    .site-navbar > canvas,
     .site-navbar > .nav-layer {
       transition: opacity 150ms linear;
     }
@@ -378,11 +343,6 @@ body.landing-loading .site-navbar {
     display: flex;
     width: max-content;
     animation: company-scroll var(--company-duration, 60s) linear infinite;
-  }
-  /* Hold still while someone is pointing at or tabbing to a logo, so it can be clicked. */
-  .company-strip:hover .company-track,
-  .company-strip:focus-within .company-track {
-    animation-play-state: paused;
   }
   .company-set {
     display: flex;
@@ -455,9 +415,7 @@ body.landing-loading .site-navbar {
   /* Fades out as the image fades in (.media-fade), so it is a cross-fade. */
   transition: background-color 400ms cubic-bezier(0, 0, 0.2, 1);
 }
-/* Clear the grey once loaded. Not just hidden behind the image: the liquid glass draws the live
-   images first, then a snapshot of the page on top that leaves them out, so an opaque background
-   left behind an image would cover it in the glass. */
+/* Clear the grey once loaded. */
 .media-skeleton:has(.media-fade[data-loaded]) {
   background-color: transparent;
 }
@@ -506,8 +464,8 @@ body.landing-loading .site-navbar {
 /*
  * Photo/video category filter (MediaFilters.tsx). In flow it is a plain row with a hairline under
  * it; once stuck below the navbar (data-stuck) it becomes a capsule like the compact navbar: it
- * narrows, rounds off, and its WebGL glass (data-glass, the canvas the library injects) fades in,
- * over solid white until the glass is ready. Same timing and easing as the navbar's morph.
+ * narrows, rounds off, and its veil turns into the navbar's frosted glass. Same timing and
+ * easing as the navbar's morph.
  */
 @layer components {
   .media-filters {
@@ -519,7 +477,9 @@ body.landing-loading .site-navbar {
       width 500ms var(--filters-ease),
       padding 500ms var(--filters-ease),
       border-radius 500ms var(--filters-ease),
-      box-shadow 300ms var(--filters-ease-out);
+      box-shadow 300ms var(--filters-ease-out),
+      /* The navbar's slide (--nav-slide), so the two move together. */
+      top 800ms cubic-bezier(0.65, 0, 0.35, 1);
   }
   .media-filters[data-stuck] {
     border-radius: 26px;
@@ -528,27 +488,23 @@ body.landing-loading .site-navbar {
   .media-filters > * {
     position: relative;
   }
-  .media-filters > canvas {
-    opacity: 0;
-    transition: opacity 300ms var(--filters-ease-out);
-  }
-  .media-filters[data-stuck][data-glass="ready"] > canvas {
-    opacity: 1;
-  }
   .media-filters > .media-filters-veil {
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: #ffffff;
+    /* The navbar's frosted glass (.nav-veil): 72% white over the blurred page. */
+    background-color: rgb(255 255 255 / 0.72);
     opacity: 0;
     transition: opacity 300ms var(--filters-ease-out);
   }
   .media-filters[data-stuck] > .media-filters-veil {
     opacity: 1;
-  }
-  .media-filters[data-stuck][data-glass="ready"] > .media-filters-veil {
-    opacity: 0.12;
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    box-shadow:
+      0 4px 14px rgb(0 0 0 / 0.12),
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
   }
 
   /* The buttons match the navbar's: light grey, the selected one black like "Talk to Us". */
@@ -603,7 +559,6 @@ body.landing-loading .site-navbar {
     .media-filters {
       transition: box-shadow 150ms linear, border-radius 150ms linear;
     }
-    .media-filters > canvas,
     .media-filters > .media-filters-veil {
       transition: opacity 150ms linear;
     }
@@ -618,10 +573,51 @@ body.landing-loading .site-navbar {
  * glass panels stacked at the bottom: the quote, then the person, on a soft shadow.
  */
 @layer components {
+  /* The strip: every card twice in a row, moved left by one set (half the track) and round
+     again. Spacing is each card's right margin, not gap, so the two halves are exactly equal.
+     It slows to a stop while the visitor points at or tabs into it (useEasedPause), so a name
+     can be clicked. */
+  .testimonial-viewport {
+    container-type: inline-size;
+  }
+  /* A light fade at the very edges of a full-width strip (the testimonials, Recent Work): over
+     the outer 4%, and not all the way to transparent. */
+  .edge-fade {
+    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.25), #000 4%, #000 96%, rgb(0 0 0 / 0.25));
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.25), #000 4%, #000 96%, rgb(0 0 0 / 0.25));
+  }
+  .testimonial-track {
+    --per-view: 1;
+    --testimonial-gap: 24px;
+    display: flex;
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    animation: testimonial-scroll var(--testimonial-duration, 90s) linear infinite;
+  }
+  @keyframes testimonial-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @media (min-width: 768px) {
+    .testimonial-track {
+      --per-view: 2;
+    }
+  }
+  @media (min-width: 1024px) {
+    .testimonial-track {
+      --per-view: 3;
+    }
+  }
   .testimonial-slide {
     position: relative;
     display: flex;
-    /* Exactly its share of the track, however long the text inside (see .testimonial-card). */
+    flex: none;
+    /* A third of the viewport (half on tablets, all of it on phones), less the gaps. */
+    width: calc((100cqw - (var(--per-view) - 1) * var(--testimonial-gap)) / var(--per-view));
+    margin-right: var(--testimonial-gap);
     min-width: 0;
   }
   .testimonial-card {
@@ -633,7 +629,7 @@ body.landing-loading .site-navbar {
     width: 100%;
     /* So a long name or role (kept to one line, with an ellipsis) can't widen the card. */
     min-width: 0;
-    min-height: 520px;
+    min-height: 347px;
     margin: 0;
     padding: 14px;
     overflow: hidden;
@@ -672,7 +668,7 @@ body.landing-loading .site-navbar {
   }
   @media (min-width: 768px) {
     .testimonial-card {
-      min-height: 640px;
+      min-height: 427px;
       padding: 16px;
     }
   }
@@ -703,7 +699,6 @@ body.landing-loading .site-navbar {
   .team-card-photo {
     position: relative;
     aspect-ratio: 4 / 3;
-    background: #f4f4f5;
   }
   @supports (corner-shape: squircle) {
     .team-card {
@@ -729,56 +724,22 @@ body.landing-loading .site-navbar {
     border-radius: 2px;
   }
 
-  /* Arrows and dots: the navbar's light grey buttons, and a dot that stretches when current. */
-  .testimonial-arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 18px;
-    color: #0a0a0a;
-    background-color: #ededef;
-    cursor: pointer;
-    transition:
-      background-color 150ms cubic-bezier(0, 0, 0.2, 1),
-      transform 100ms cubic-bezier(0, 0, 0.2, 1);
-  }
-  .testimonial-arrow:hover {
-    background-color: #e4e4e7;
-  }
-  .testimonial-arrow:active {
-    transform: scale(0.94);
-  }
-  .testimonial-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 4px;
-    background-color: #d4d4d8;
-    cursor: pointer;
-    transition:
-      width 400ms cubic-bezier(0.32, 0.72, 0, 1),
-      background-color 200ms cubic-bezier(0, 0, 0.2, 1);
-  }
-  .testimonial-dot:hover {
-    background-color: #a1a1aa;
-  }
-  .testimonial-dot[aria-current] {
-    width: 22px;
-    background-color: #0a0a0a;
-  }
-  .testimonial-arrow:focus-visible,
-  .testimonial-dot:focus-visible {
-    outline: 2px solid #0a0a0a;
-    outline-offset: 2px;
-  }
-
+  /* Reduced motion: no drifting; the strip scrolls sideways by hand instead (one set of cards). */
   @media (prefers-reduced-motion: reduce) {
-    .testimonial-dot {
-      transition: background-color 150ms linear;
+    .testimonial-viewport {
+      -webkit-mask-image: none;
+      mask-image: none;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
     }
-    .testimonial-arrow:active {
-      transform: none;
+    .testimonial-track {
+      animation: none;
+    }
+    .testimonial-slide {
+      scroll-snap-align: start;
+    }
+    .testimonial-slide[aria-hidden] {
+      display: none;
     }
   }
 }
@@ -1155,4 +1116,102 @@ body.landing-loading .site-navbar {
       padding: 0 20px;
     }
   }
+}
+
+/*
+ * Videography grid (VideoGrid.tsx): rows of blocks, each a portrait video or two landscapes
+ * stacked (as tall as a portrait). Every block grows in proportion to its aspect ratio
+ * (--block-aspect, width over height), so all blocks in a row end up the same height and the row
+ * fills the width. The ::after filler stops the last row stretching. On phones, one video under
+ * another at its own aspect ratio.
+ */
+@layer components {
+  .video-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .video-block {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  @media (min-width: 640px) {
+    .video-rows {
+      /* The shortest a row may be: rows grow from here to fill the width. */
+      --row-height: 300px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .video-rows::after {
+      content: "";
+      flex-grow: 1000;
+    }
+    .video-block {
+      flex: var(--block-aspect) 1 calc(var(--block-aspect) * var(--row-height));
+      aspect-ratio: var(--block-aspect);
+      gap: 16px;
+      min-width: 0;
+    }
+    /* Inside a block the videos share its height (the inline aspect ratio is for phones). */
+    .video-block > .video-cell {
+      flex: 1 1 0;
+      min-height: 0;
+      aspect-ratio: auto !important;
+    }
+  }
+  @media (min-width: 1024px) {
+    .video-rows {
+      --row-height: 400px;
+      gap: 24px;
+    }
+    .video-block {
+      gap: 24px;
+    }
+  }
+}
+
+/*
+ * Image placeholders on the home page (useLoaded): a grey box with a light sweep until the image
+ * (a .media-fade with data-loaded) has loaded, when the element gets data-loaded too. It then
+ * goes transparent. The element must be positioned (the sweep is absolute). .img-skeleton-dark is for dark blocks.
+ * Last in the file so it wins over the cards' own backgrounds.
+ */
+@layer components {
+  .img-skeleton {
+    overflow: hidden;
+    background-color: var(--skeleton, #f0f0f2);
+    transition: background-color 400ms cubic-bezier(0, 0, 0.2, 1);
+  }
+  .img-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--skeleton-shine, rgb(255 255 255 / 0.6)), transparent);
+    transform: translateX(-100%);
+    animation: media-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .img-skeleton[data-loaded] {
+    background-color: transparent;
+  }
+  .img-skeleton[data-loaded]::after {
+    display: none;
+  }
+  .img-skeleton-dark {
+    --skeleton: #232326;
+    --skeleton-shine: rgb(255 255 255 / 0.07);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .img-skeleton::after {
+      display: none;
+    }
+  }
+}
+
+/* While the navbar is slid out of view (data-nav-hidden, set by NavigationBar), the stuck filter
+   bar moves up to the top of the screen. Not in a layer, so it beats the sticky `top` utilities. */
+html[data-nav-hidden] .media-filters {
+  top: 12px;
 }

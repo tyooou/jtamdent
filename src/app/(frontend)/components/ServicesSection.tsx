@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useMotionValueEvent, useScroll } from "framer-motion";
 import { protectImage } from "../lib/dom";
+import { useLoaded } from "../hooks/useLoaded";
 
 type Service = {
   id: string;
@@ -117,6 +118,7 @@ const PARALLAX = 5; // %
 // ref that isn't attached, and the section renders nothing until there are services).
 function ServicesFrame({ items, active }: { items: Service[]; active: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { loaded, markLoaded } = useLoaded();
   // Parallax, written straight to a CSS variable so scrolling doesn't re-render.
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   useMotionValueEvent(scrollYProgress, "change", (v) => {
@@ -127,10 +129,16 @@ function ServicesFrame({ items, active }: { items: Service[]; active: number }) 
     <div ref={ref} className="services-frame order-2 md:order-none md:col-start-2 md:row-start-1 md:row-span-2">
       {items.map((item, i) => (
         // Only the current photo's caption is read out; the photos themselves are decorative.
-        <div key={item.id} className={`service-photo${i === active ? " is-active" : ""}`} aria-hidden={i !== active || undefined}>
+        // A dark placeholder until the photo has loaded.
+        <div
+          key={item.id}
+          className={`service-photo img-skeleton img-skeleton-dark${i === active ? " is-active" : ""}`}
+          aria-hidden={i !== active || undefined}
+          data-loaded={loaded(item.url) || undefined}
+        >
           {/* The drift moves this layer; the photo inside keeps its own settle-in zoom. */}
           <div className="parallax-media absolute inset-0">
-            <ServicePhoto item={item} />
+            <ServicePhoto item={item} loaded={loaded(item.url)} onLoaded={() => markLoaded(item.url)} />
           </div>
           {item.caption && <p className="service-caption">{item.caption}</p>}
         </div>
@@ -139,20 +147,21 @@ function ServicesFrame({ items, active }: { items: Service[]; active: number }) 
   );
 }
 
-function ServicePhoto({ item }: { item: Service }) {
+function ServicePhoto({ item, loaded, onLoaded }: { item: Service; loaded: boolean; onLoaded: () => void }) {
   const position = item.focus ? `${item.focus.x * 100}% ${item.focus.y * 100}%` : "50% 50%";
   return (
     // No alt text: the photos only illustrate the cards beside them.
-    // crossOrigin: an SVG upload skips Next's optimiser and loads straight from Sanity, and
-    // without it would taint the navbar glass's canvas (see CLAUDE.md).
     <Image
       src={item.url}
       alt=""
       crossOrigin="anonymous"
       fill
       sizes="(min-width: 768px) 60vw, 100vw"
-      className="object-cover select-none"
+      className="object-cover select-none media-fade"
       style={{ objectPosition: position }}
+      data-loaded={loaded || undefined}
+      onLoad={onLoaded}
+      onError={onLoaded}
       {...protectImage}
     />
   );

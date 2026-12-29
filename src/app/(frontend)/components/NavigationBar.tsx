@@ -13,12 +13,13 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Logo from "./Logo";
 import NavigationLink, { NewPageArrow } from "./NavigationLink";
 import { scrollToSection } from "../lib/dom";
-import { useLiquidGlass, type GlassCapture } from "../hooks/useLiquidGlass";
-import { usePillGlass } from "../hooks/usePillGlass";
-import { paintLandingVideo } from "../lib/landingMirror";
 
-// The bar turns into glass past this scroll offset, and back below it.
+// The bar turns into frosted glass past this scroll offset, and back below it.
 const SCROLL_THRESHOLD = 40;
+// Past this offset the bar slides up out of view while scrolling down, and back while scrolling
+// up. Scroll movements smaller than HIDE_JITTER px are ignored, so it doesn't flicker.
+const HIDE_AFTER = 300;
+const HIDE_JITTER = 6;
 // Below this the buttons don't fit in the bar (about 910px with six), so it shows the menu button. Matches
 // Tailwind's `lg`, which the classes below use.
 const MOBILE_BREAKPOINT = 1024;
@@ -37,26 +38,6 @@ const COMPACT_GAP = 120; // space between the logo and the links
 const COMPACT_PAD_RIGHT = 8;
 const LOGO_TOP_SIZE = 30; // text-3xl
 const LOGO_COMPACT_SIZE = 24; // text-2xl
-
-// WebGL glass material: the library's defaults (refraction, chromatic aberration, Fresnel), a
-// light blur, and a softer shadow. Brightness, saturation and specular boosts wash it out to white.
-// cornerRadius matches the CSS layers' --nav-radius (half the height), so the bar is a capsule.
-const glassConfig = (radius: number) => ({
-  cornerRadius: 30,
-  zRadius: radius,
-  blurAmount: 0.9,
-  refraction: 0.3,
-  shadowOpacity: 0.16,
-  shadowSpread: 14,
-  shadowOffsetY: 4,
-});
-
-// The compact bar's glass can't see the landing video (it is outside the page), so while the bar
-// is over the hero a hidden canvas behind it is repainted with the video every frame.
-const paintBarMirror = (canvas: HTMLCanvasElement, capture?: GlassCapture) =>
-  paintLandingVideo(canvas, canvas.getBoundingClientRect(), undefined, capture);
-// Past this much scroll beyond one viewport the hero is out of sight.
-const HERO_MARGIN = 100;
 
 /**
  * What dark thing, if any, the logo's middle is over, so it should be white: the landing video
@@ -102,7 +83,9 @@ export default function NavigationBar() {
   const [isMobile, setIsMobile] = useState(false);
   const [isSmallHeight, setIsSmallHeight] = useState(false);
   const [compactWidth, setCompactWidth] = useState(0);
-  const [nearHero, setNearHero] = useState(true);
+  // Slid up out of view (scrolling down past HIDE_AFTER).
+  const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
   // The logo stays white over the landing video, also once the bar is compact.
   const [logoOnDark, setLogoOnDark] = useState<"hero" | "section" | null>(
     "hero",
@@ -110,23 +93,10 @@ export default function NavigationBar() {
 
   const navRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
-  const mirrorRef = useRef<HTMLCanvasElement>(null);
-  const barMirrorRef = useRef<HTMLCanvasElement>(null);
 
   // Pages without the landing video have nothing to sit transparently over.
   const compact = scrolled || !isHome;
   const radius = (isMobile ? COMPACT_HEIGHT_MOBILE : COMPACT_HEIGHT) / 2;
-  const glass = useLiquidGlass(navRef, glassConfig(radius), {
-    ref: barMirrorRef,
-    active: isHome && compact && nearHero,
-    paint: paintBarMirror,
-  });
-  // The buttons are liquid glass over the landing video, and solid once the bar is compact.
-  const pillGlass = usePillGlass(navRef, mirrorRef, {
-    enabled: isHome,
-    atTop: !compact,
-    layoutKey: isMobile ? "mobile" : "desktop",
-  });
 
   const handleToClick = (section: string) => {
     setMobileMenuOpen(false);
@@ -181,7 +151,6 @@ export default function NavigationBar() {
       setIsSmallHeight(window.innerHeight < 700);
       if (window.innerWidth >= MOBILE_BREAKPOINT) setMobileMenuOpen(false);
       setScrolled(window.scrollY >= SCROLL_THRESHOLD);
-      setNearHero(window.scrollY < window.innerHeight + HERO_MARGIN);
       setLogoOnDark(logoOverDark(logoRef.current));
       measure();
     };
@@ -197,9 +166,16 @@ export default function NavigationBar() {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        setScrolled(window.scrollY >= SCROLL_THRESHOLD);
-        setNearHero(window.scrollY < window.innerHeight + HERO_MARGIN);
+        const y = window.scrollY;
+        setScrolled(y >= SCROLL_THRESHOLD);
         setLogoOnDark(logoOverDark(logoRef.current));
+        if (y < HIDE_AFTER) {
+          setHidden(false);
+          lastScrollY.current = y;
+        } else if (Math.abs(y - lastScrollY.current) >= HIDE_JITTER) {
+          setHidden(y > lastScrollY.current);
+          lastScrollY.current = y;
+        }
       });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -240,6 +216,18 @@ export default function NavigationBar() {
         ? `${compactWidth}px`
         : "100%";
   const pullDown = compact ? (isMobile ? PULL_DOWN_MOBILE : PULL_DOWN) : 0;
+  // Never hidden while its menu is open.
+  const offScreen = hidden && !mobileMenuOpen;
+
+  // Lets the photo and video filter bar, which sticks below the bar, move up into its place.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (offScreen) root.dataset.navHidden = "";
+    else delete root.dataset.navHidden;
+    return () => {
+      delete root.dataset.navHidden;
+    };
+  }, [offScreen]);
 
   const renderItem = (item: NavItem, baseClassName: string, key?: string) => {
     const className = item.primary
@@ -273,15 +261,6 @@ export default function NavigationBar() {
       {/* Keeps other pages' content clear of the fixed bar. The home page starts with the landing
           video, which the bar sits over, so it doesn't need one. */}
       {!isHome && <div className="site-navbar-wrapper h-16 lg:h-28" aria-hidden="true" />}
-      {/* The landing video behind the compact bar, for its glass (paintBarMirror). It has to be a
-          child of the page's root, like the bar; never shown itself. */}
-      {isHome && (
-        <canvas
-          ref={barMirrorRef}
-          className="nav-bar-mirror"
-          aria-hidden="true"
-        />
-      )}
       <nav
         ref={navRef}
         aria-label="Main"
@@ -293,31 +272,30 @@ export default function NavigationBar() {
             : "px-4 lg:px-12"
         }`}
         data-compact={compact || undefined}
-        data-glass={glass}
-        data-logo-light={(isHome && logoOnDark !== null) || undefined}
-        // Over a dark section the compact bar gets a dark veil. Its glass can't show that section
-        // reliably: the glass photographs it with its pinned (sticky) content where it would be
-        // unpinned, so the wrong part of it passes behind the bar.
+        data-hidden={offScreen || undefined}
+        // Tabbing into it brings it back.
+        onFocus={() => setHidden(false)}
+        // White over the landing video only while the bar is clear (at the top): the compact bar's
+        // frosted glass is nearly white, so the logo stays black on it, except over a dark
+        // section, where the bar has a dark veil.
+        data-logo-light={(isHome && (logoOnDark === "section" || (!compact && logoOnDark === "hero"))) || undefined}
+        // Over a dark section the compact bar's veil turns dark, so the white logo reads.
         data-over-dark={(isHome && logoOnDark === "section") || undefined}
-        data-pill-glass={isHome ? pillGlass : undefined}
         style={{
           width,
           height,
-          transform: `translateY(${pullDown}px)`,
+          // Hidden: slid up past the top edge, shadow and all.
+          transform: offScreen ? "translateY(calc(-100% - 24px))" : `translateY(${pullDown}px)`,
           ["--nav-radius" as string]: `${radius}px`,
         }}
       >
+        {/* The compact bar's frosted glass (.nav-veil in globals.css). */}
         <span className="nav-layer nav-veil" aria-hidden="true" />
-        {/* What the buttons' glass refracts at the top of the home page: usePillGlass paints the
-            landing video behind the bar into it every frame. Never shown itself. */}
-        {isHome && (
-          <canvas ref={mirrorRef} className="nav-mirror" aria-hidden="true" />
-        )}
 
         <Logo ref={logoRef} isScrolled={compact} />
 
-        {/* Direct children of <nav> (no list wrapper): the glass library needs each button to be
-            a child of its root. The call to action is set apart with extra space. */}
+        {/* Direct children of <nav> (the styles select `.site-navbar > .nav-pill`). The call to
+            action is set apart with extra space. */}
         {NAV_ITEMS.map((item) =>
           renderItem(
             item,

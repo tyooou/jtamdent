@@ -7,7 +7,7 @@ import NavigationLink from "./NavigationLink";
 import GlassImage, { GlassSurface } from "./GlassImage";
 import GlassTextReveal from "./GlassTextReveal";
 import { protectImage } from "../lib/dom";
-import { refreshGlass } from "../hooks/useLiquidGlass";
+import { useLoaded } from "../hooks/useLoaded";
 
 // Cards are 1053:544 and 90% of the screen's height, made shorter only where that would leave
 // less than SIDE either side of the current card for its neighbours. Phones get tall cards at 90%
@@ -63,6 +63,8 @@ export default function RecentWorksSection() {
   // Where each work's video was paused, by work index, so its copies carry on from the same frame
   // (a loop jump swaps which copy is current) and coming back to it resumes it.
   const [resumeTimes] = useState(() => new Map<number, number>());
+  // Each card shows a placeholder until its photo or video has loaded.
+  const { loaded, markLoaded } = useLoaded();
 
   useEffect(() => {
     const el = containerRef.current;
@@ -148,8 +150,6 @@ export default function RecentWorksSection() {
       setJumping(true);
       setPos(n + active);
     }
-    // The slide runs off the main thread, so tell the navbar glass to re-photograph it.
-    refreshGlass(containerRef.current);
   };
 
   return (
@@ -197,7 +197,7 @@ export default function RecentWorksSection() {
         </div>
       </div>
 
-      <div ref={containerRef} className="relative w-full overflow-hidden pt-6 md:pt-8 pb-4">
+      <div ref={containerRef} className="edge-fade relative w-full overflow-hidden pt-6 md:pt-8 pb-4">
         <motion.div
           className="flex select-none"
           style={{ gap: GAP }}
@@ -223,7 +223,7 @@ export default function RecentWorksSection() {
               // focused and pressed). Swiping moves it on phones.
               <div
                 key={i}
-                className={`flex-shrink-0 relative bg-black shadow-lg overflow-hidden ${
+                className={`flex-shrink-0 relative img-skeleton shadow-lg overflow-hidden ${
                   jumping ? "" : "transition-opacity duration-300"
                 } ${isCurrent ? "opacity-100" : "opacity-60 hover:opacity-90 focus-visible:opacity-90 cursor-pointer"}`}
                 onClick={isCurrent ? undefined : () => setPos(i)}
@@ -238,6 +238,7 @@ export default function RecentWorksSection() {
                   },
                 })}
                 style={{ width: cardWidth, height: cardHeight, borderRadius: radius }}
+                data-loaded={loaded(project.url) || undefined}
                 // A copy is hidden from screen readers unless it's next to the current card.
                 aria-hidden={(copy && !isCurrent && !neighbour) || undefined}
               >
@@ -251,6 +252,8 @@ export default function RecentWorksSection() {
                         playing={isCurrent && inView && !reduceMotion}
                         resumeKey={i % Math.max(n, 1)}
                         resumeTimes={resumeTimes}
+                        loaded={loaded(project.url)}
+                        onLoaded={() => markLoaded(project.url)}
                       />
                     </GlassSurface>
                   ) : (
@@ -260,7 +263,10 @@ export default function RecentWorksSection() {
                       src={project.url}
                       alt={copy ? "" : project.title}
                       fill
-                      imageClassName="parallax-media absolute inset-0 w-full h-full object-cover select-none rounded-[inherit]"
+                      imageClassName="parallax-media media-fade absolute inset-0 w-full h-full object-cover select-none rounded-[inherit]"
+                      data-loaded={loaded(project.url) || undefined}
+                      onLoad={() => markLoaded(project.url)}
+                      onError={() => markLoaded(project.url)}
                       sizes="(max-width: 768px) 100vw, 90vw"
                       priority={i === pos}
                       {...protectImage}
@@ -291,11 +297,13 @@ type CardVideoProps = {
   playing: boolean;
   resumeKey: number;
   resumeTimes: Map<number, number>;
+  loaded: boolean;
+  onLoaded: () => void;
 };
 
 // A card's video: muted and looping, playing only while `playing` (the current card, on screen,
 // without reduced motion). Others just load their first frame.
-function CardVideo({ src, playing, resumeKey, resumeTimes }: CardVideoProps) {
+function CardVideo({ src, playing, resumeKey, resumeTimes, loaded, onLoaded }: CardVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -318,7 +326,11 @@ function CardVideo({ src, playing, resumeKey, resumeTimes }: CardVideoProps) {
       ref={ref}
       src={src}
       crossOrigin="anonymous"
-      className="parallax-media absolute inset-0 w-full h-full object-cover rounded-[inherit]"
+      className="parallax-media media-fade absolute inset-0 w-full h-full object-cover rounded-[inherit]"
+      data-loaded={loaded || undefined}
+      // Its first frame is showing: the card's placeholder can go.
+      onLoadedData={onLoaded}
+      onError={onLoaded}
       controls={false}
       muted
       loop

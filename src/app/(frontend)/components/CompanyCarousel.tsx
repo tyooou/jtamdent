@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sanityImageUrl } from "@/lib/sanityImage";
+import { useLoaded } from "../hooks/useLoaded";
+import { useEasedPause } from "../hooks/useEasedPause";
 
 type Company = {
   id: string;
@@ -30,6 +32,8 @@ export default function CompanyCarousel() {
   const [repeat, setRepeat] = useState(1);
   const [duration, setDuration] = useState(0);
   const stripRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const pause = useEasedPause(trackRef);
   const setRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -67,8 +71,9 @@ export default function CompanyCarousel() {
   if (companies.length === 0) return null;
 
   return (
-    <section aria-label="Companies I've worked with" className="company-strip my-2 md:my-4" ref={stripRef}>
-      <div className="company-track" style={{ ["--company-duration" as string]: `${duration}s` }}>
+    <section aria-label="Companies I've worked with" className="company-strip my-2 md:my-4" ref={stripRef} {...pause}>
+      {/* Slows to a stop while pointed at or tabbed into, so a logo can be clicked. */}
+      <div ref={trackRef} className="company-track" style={{ ["--company-duration" as string]: `${duration}s` }}>
         {/* Two halves of `repeat` sets each. Only the first set is read by screen readers and
             reachable by keyboard; the rest are visual copies for the loop. */}
         <CompanySet ref={setRef} companies={companies} clone={false} />
@@ -89,21 +94,28 @@ function CompanySet({
   clone: boolean;
   ref?: React.Ref<HTMLUListElement>;
 }) {
+  // A placeholder behind each logo until it has loaded.
+  const { loaded, markLoaded } = useLoaded();
   return (
     <ul ref={ref} className="company-set" aria-hidden={clone || undefined} data-clone={clone || undefined}>
       {companies.map((company) => {
         const logo = (
-          // eslint-disable-next-line @next/next/no-img-element -- logos of unknown aspect, sized by height in CSS
-          <img
-            src={sanityImageUrl(company.url, Math.round((LOGO_HEIGHT * 2 * company.width) / (company.height || 1)), 90)}
-            alt={clone ? "" : company.name}
-            width={company.width}
-            height={company.height}
-            loading="lazy"
-            draggable={false}
-            crossOrigin="anonymous"
-            className="company-logo"
-          />
+          <span className="img-skeleton relative block rounded-md" data-loaded={loaded(company.url) || undefined}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- logos of unknown aspect, sized by height in CSS */}
+            <img
+              src={sanityImageUrl(company.url, Math.round((LOGO_HEIGHT * 2 * company.width) / (company.height || 1)), 90)}
+              alt={clone ? "" : company.name}
+              width={company.width}
+              height={company.height}
+              loading="lazy"
+              draggable={false}
+              crossOrigin="anonymous"
+              className="company-logo media-fade relative"
+              data-loaded={loaded(company.url) || undefined}
+              onLoad={() => markLoaded(company.url)}
+              onError={() => markLoaded(company.url)}
+            />
+          </span>
         );
         return (
           <li key={company.id} className="company-item">

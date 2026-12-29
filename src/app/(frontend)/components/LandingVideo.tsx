@@ -2,8 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Slogan from "./Slogan";
 import LandingMetrics from "./LandingMetrics";
-import { HERO_GRADE } from "../lib/landingMirror";
 import { getSmoothScroll } from "../lib/smoothScroll";
+
+/**
+ * The landing video's grade, applied by the overlays below: a clinical look, most of the colour
+ * taken out (a grey layer in the `saturation` blend mode, at `desaturate` strength), then a cool
+ * slate tint that also darkens it for the white headline.
+ */
+const HERO_GRADE = {
+  desaturate: 0.2,
+  tint: "rgb(15, 23, 42)", // Tailwind slate-900
+  tintOpacity: 0.4,
+};
 
 // Parallax, as three depths: the page scrolls at full speed, the slogan at 80% (it drifts down
 // 0.2px per pixel scrolled) and the video at 60% (0.4px), so the video lags furthest behind.
@@ -160,7 +170,6 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
         <motion.video
           key={videoUrl}
           style={{ y: videoY }}
-          // The navbar buttons' glass draws this into a canvas (usePillGlass), which needs CORS.
           crossOrigin="anonymous"
           data-landing-video
           autoPlay
@@ -190,8 +199,7 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
           </div>
         </div>
       )}
-      {/* The grade (HERO_GRADE, shared with the navbar glass's copy of the video): desaturate, then
-          a cool slate tint. */}
+      {/* The grade (HERO_GRADE): desaturate, then a cool slate tint. */}
       <div
         className="absolute inset-0 pointer-events-none mix-blend-saturation"
         style={{ backgroundColor: "#808080", opacity: HERO_GRADE.desaturate }}

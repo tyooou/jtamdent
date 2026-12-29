@@ -94,6 +94,17 @@ describe("VideoGrid", () => {
     expect(container.querySelectorAll("iframe")).toHaveLength(1);
   });
 
+  it("puts each portrait video in a block of its own and stacks landscape videos in pairs", async () => {
+    const { container } = render(<VideoGrid url="/api/videos?limit=50" />);
+    await screen.findByText("Displaying 3 of 3 videos");
+    const blocks = [...container.querySelectorAll(".video-block")].map((block) =>
+      [...block.querySelectorAll(".video-cell")].map((cell) => (cell as HTMLElement).style.aspectRatio),
+    );
+    expect(blocks).toContainEqual(["9 / 16"]);
+    expect(blocks).toContainEqual(["16 / 9", "16 / 9"]);
+    expect(blocks).toHaveLength(2);
+  });
+
   it("filters by category", async () => {
     render(<VideoGrid url="/api/videos?limit=49" selectedCategory="Interview" />);
     expect(await screen.findByText("Displaying 1 of 3 videos")).toBeInTheDocument();
@@ -103,7 +114,7 @@ describe("VideoGrid", () => {
 describe("TestimonialsSection", () => {
   it("shows each testimonial's background photo, quote, name, role and photo, with initials when there is no photo", async () => {
     render(<TestimonialsSection />);
-    expect(await screen.findByText("The photos transformed our website.")).toBeInTheDocument();
+    expect((await screen.findAllByText("The photos transformed our website."))[0]).toBeInTheDocument();
     expect(screen.getAllByText("Dr Ava Chen")[0]).toBeInTheDocument();
     expect(screen.getAllByText("Principal Dentist")[0]).toBeInTheDocument();
     const card = screen.getAllByText("The photos transformed our website.")[0].closest("figure")!;
@@ -125,18 +136,15 @@ describe("TestimonialsSection", () => {
     expect(screen.queryByRole("link", { name: /Dr Ben Lee/ })).toBeNull();
   });
 
-  it("cycles with the arrows and dots when there are more cards than fit", async () => {
-    const width = window.innerWidth;
-    window.innerWidth = 375; // one card per view
-    render(<TestimonialsSection />);
-    const dots = await screen.findAllByRole("button", { name: /Show testimonial/ });
-    expect(dots).toHaveLength(2);
-    expect(dots[0]).toHaveAttribute("aria-current", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Next testimonial" }));
-    expect(dots[1]).toHaveAttribute("aria-current", "true");
-    fireEvent.click(dots[0]);
-    expect(dots[0]).toHaveAttribute("aria-current", "true");
-    window.innerWidth = width;
+  it("loops: every card twice in a scrolling strip, the copies hidden and out of the tab order", async () => {
+    const { container } = render(<TestimonialsSection />);
+    await screen.findAllByText("The photos transformed our website.");
+    const slides = [...container.querySelectorAll(".testimonial-track > li")];
+    expect(slides).toHaveLength(4);
+    expect(slides.map((slide) => slide.getAttribute("aria-hidden"))).toEqual([null, null, "true", "true"]);
+    expect(slides[2].querySelector("a")).toHaveAttribute("tabindex", "-1");
+    expect(container.querySelector(".testimonial-track")).toHaveStyle({ "--testimonial-duration": "48s" });
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("renders nothing without testimonials", async () => {

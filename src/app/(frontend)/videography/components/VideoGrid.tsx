@@ -16,6 +16,32 @@ type Video = {
   thumbnailUrl?: string | null;
 };
 
+// A block is one column of a row: a portrait video, or two landscape videos stacked, which are
+// as tall as one portrait. A landscape with no partner is a block of its own.
+type Block = { key: string; videos: Video[]; aspect: number };
+
+const PORTRAIT = 9 / 16;
+const LANDSCAPE = 16 / 9;
+
+/**
+ * Groups the videos into blocks, in order: each portrait is a block, and landscapes are paired up
+ * as they come (a landscape waits for the next one, so portraits can come between a pair). A
+ * last landscape without a partner gets a block to itself.
+ */
+function toBlocks(videos: Video[]): Block[] {
+  const blocks: Block[] = [];
+  let waiting: Video | null = null;
+  for (const video of videos) {
+    if (video.aspectRatio === "9:16") blocks.push({ key: video.id, videos: [video], aspect: PORTRAIT });
+    else if (waiting) {
+      blocks.push({ key: `${waiting.id}+${video.id}`, videos: [waiting, video], aspect: LANDSCAPE / 2 });
+      waiting = null;
+    } else waiting = video;
+  }
+  if (waiting) blocks.push({ key: waiting.id, videos: [waiting], aspect: LANDSCAPE });
+  return blocks;
+}
+
 type VideoGridProps = {
   url: string;
   selectedCategory?: string;
@@ -24,6 +50,7 @@ type VideoGridProps = {
 export default function VideoGrid({ url, selectedCategory = "All" }: VideoGridProps) {
   const videos = usePagedMedia<Video>(url);
   const filtered = useMemo(() => filterByCategory(videos ?? [], selectedCategory), [videos, selectedCategory]);
+  const blocks = useMemo(() => toBlocks(filtered), [filtered]);
   // Each Vimeo player is a heavy iframe, so show a thumbnail and load the player on click.
   const [playing, setPlaying] = useState<Set<string>>(() => new Set());
 
@@ -35,30 +62,36 @@ export default function VideoGrid({ url, selectedCategory = "All" }: VideoGridPr
       )}
       {filtered.length > 0 && (
         <>
-          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-6 items-start">
-            {filtered.map((vid) => (
-              <div
-                key={vid.id}
-                // Black only behind the player: the glass snapshot would paint it over the thumbnail.
-                className={`w-full sm:w-auto sm:h-[240px] shrink-0 rounded-lg overflow-hidden ${playing.has(vid.id) ? "bg-black" : ""}`}
-                style={{ aspectRatio: vid.aspectRatio === "9:16" ? "9 / 16" : "16 / 9" }}
-              >
-                {playing.has(vid.id) ? (
-                  <iframe
-                    src={vimeoEmbedUrl(vid.vimeoUrl, { autoplay: true })}
-                    allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                    className="w-full h-full border-0"
-                    title={vid.title || "Vimeo video"}
-                  />
-                ) : (
-                  <VideoThumbnail
-                    title={vid.title}
-                    thumbnailUrl={vid.thumbnailUrl}
-                    onPlay={() => setPlaying((prev) => new Set(prev).add(vid.id))}
-                  />
-                )}
+          {/* Rows of equal-height blocks that fill the width (.video-rows in globals.css); on
+              phones, one video under another. */}
+          <div className="video-rows">
+            {blocks.map((block) => (
+              <div key={block.key} className="video-block" style={{ ["--block-aspect" as string]: block.aspect }}>
+                {block.videos.map((vid) => (
+                  <div
+                    key={vid.id}
+                    // Black behind the player while it loads; the thumbnail has its own placeholder.
+                    className={`video-cell rounded-lg overflow-hidden ${playing.has(vid.id) ? "bg-black" : ""}`}
+                    style={{ aspectRatio: vid.aspectRatio === "9:16" ? "9 / 16" : "16 / 9" }}
+                  >
+                    {playing.has(vid.id) ? (
+                      <iframe
+                        src={vimeoEmbedUrl(vid.vimeoUrl, { autoplay: true })}
+                        allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allowFullScreen
+                        className="w-full h-full border-0"
+                        title={vid.title || "Vimeo video"}
+                      />
+                    ) : (
+                      <VideoThumbnail
+                        title={vid.title}
+                        thumbnailUrl={vid.thumbnailUrl}
+                        onPlay={() => setPlaying((prev) => new Set(prev).add(vid.id))}
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
             ))}
           </div>

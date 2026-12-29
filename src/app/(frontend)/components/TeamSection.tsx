@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import AboutSection from "./AboutSection";
 import { protectImage } from "../lib/dom";
+import { useLoaded } from "../hooks/useLoaded";
 
 type TeamMember = {
   id: string;
@@ -59,13 +60,13 @@ export default function TeamSection() {
 
 function TeamCard({ member, priority }: { member: TeamMember; priority: boolean }) {
   const position = member.focus ? `${member.focus.x * 100}% ${member.focus.y * 100}%` : "50% 30%";
+  // A placeholder until the photo has loaded.
+  const { loaded, markLoaded } = useLoaded();
   return (
     <article className="team-card">
       {/* relative and overflow-hidden here, not only in .team-card-photo: the photo is `fill`, and
           without a positioned parent it covers the nearest one up the page (the landing video). */}
-      <div className="team-card-photo relative overflow-hidden">
-        {/* crossOrigin: an SVG upload skips Next's optimiser and loads straight from Sanity, and
-            without it would taint the navbar glass's canvas (see CLAUDE.md). */}
+      <div className="team-card-photo img-skeleton relative overflow-hidden" data-loaded={loaded(member.photoUrl) || undefined}>
         <Image
           src={member.photoUrl}
           alt={member.name}
@@ -73,8 +74,11 @@ function TeamCard({ member, priority }: { member: TeamMember; priority: boolean 
           fill
           sizes="320px"
           priority={priority}
-          className="object-cover select-none"
+          className="object-cover select-none media-fade"
           style={{ objectPosition: position }}
+          data-loaded={loaded(member.photoUrl) || undefined}
+          onLoad={() => markLoaded(member.photoUrl)}
+          onError={() => markLoaded(member.photoUrl)}
           {...protectImage}
         />
       </div>
