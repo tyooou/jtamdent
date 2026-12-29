@@ -43,6 +43,13 @@ describe("GROQ queries", () => {
     expect(await sanity.client.fetch(q.aboutQuery)).toBeNull();
   });
 
+  it("contact photo: the Contact singleton's photo, else the newest photo", async () => {
+    expect(await sanity.client.fetch(q.contactPhotoQuery)).toEqual({ url: "https://cdn.sanity.io/images/test/production/team-800x1000.jpg", focus: { x: 0.5, y: 0.5 } });
+    sanity.reset(buildDataset().filter((doc) => doc._id !== "contact") as never);
+    const fallback = await sanity.client.fetch<{ url: string }>(q.contactPhotoQuery);
+    expect(fallback.url).toMatch(/^https:\/\/cdn\.sanity\.io\/images\/test\/production\/photo\d+-/);
+  });
+
   it("profile: resolves the image asset and alt text", async () => {
     expect(await sanity.client.fetch(q.profileQuery)).toEqual({
       id: "profile",
@@ -92,6 +99,13 @@ describe("GROQ queries", () => {
     expect(docs).toEqual([
       { id: "service-a", title: "Clinical photography", description: "Cases documented chairside.", url, width: 1600, height: 2000, focus: { x: 0.3, y: 0.6 }, caption: "Dr Ava Chen, Smile Co." },
       { id: "service-b", title: "Videography", description: null, url, width: 1600, height: 2000, focus: null, caption: null },
+    ]);
+  });
+
+  it("faqs: display order, only those with an answer", async () => {
+    expect(await sanity.client.fetch(q.faqsQuery, { limit: 20 })).toEqual([
+      { id: "faq-a", question: "How long does a shoot take?", answer: "Usually half a day." },
+      { id: "faq-b", question: "Do you travel?", answer: "Yes, Australia-wide." },
     ]);
   });
 

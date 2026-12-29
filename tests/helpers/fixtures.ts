@@ -91,6 +91,10 @@ export function buildDataset() {
     // No photo yet: must not reach the section.
     { _id: "team-b", _type: "teamMember", _createdAt: at(1), _updatedAt: at(1), name: "Ayaan Ahmad", order: 1, photo: { _type: "image", ...ref(teamPhoto) } },
     { _id: "team-a", _type: "teamMember", _createdAt: at(2), _updatedAt: at(2), name: "Jaidyn Tam", role: "Photographer", bio: "Dental student and photographer.", linkedin: "https://www.linkedin.com/in/jaidyntam/", order: 0, photo: { _type: "image", ...ref(teamPhoto), hotspot: { _type: "sanity.imageHotspot", x: 0.5, y: 0.25, width: 0.4, height: 0.4 } } },
+    { _id: "contact", _type: "contact", _createdAt: at(1), _updatedAt: at(1), photo: { _type: "image", ...ref(teamPhoto), hotspot: { _type: "sanity.imageHotspot", x: 0.5, y: 0.5, width: 0.4, height: 0.4 } } },
+    { _id: "faq-b", _type: "faq", _createdAt: at(1), _updatedAt: at(1), question: "Do you travel?", answer: "Yes, Australia-wide.", order: 1 },
+    { _id: "faq-a", _type: "faq", _createdAt: at(2), _updatedAt: at(2), question: "How long does a shoot take?", answer: "Usually half a day.", order: 0 },
+    { _id: "faq-no-answer", _type: "faq", _createdAt: at(3), _updatedAt: at(3), question: "Unfinished?", order: 2 },
     { _id: "team-no-photo", _type: "teamMember", _createdAt: at(3), _updatedAt: at(3), name: "No photo yet", order: 2 },
     { _id: "service-no-image", _type: "service", _createdAt: at(3), _updatedAt: at(3), title: "Coming soon", order: 2 },
     // Unpublished edits are never served.

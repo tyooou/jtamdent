@@ -77,9 +77,22 @@ export default function TestimonialsSection() {
           glintColor="rgb(226 226 226)"
           edgeColor="rgb(128 128 128)"
         />
-        <p className="text-base md:text-lg font-medium leading-snug text-gray-600 sm:text-right sm:max-w-[16rem] md:max-w-xs">
-          Kind words from the dentists, teams and brands we&apos;ve worked with.
-        </p>
+        {/* The jtd mark above the small line, as in the Recent Work header (mirrored). */}
+        <div className="flex flex-col items-start gap-4 sm:items-end">
+          {/* The favicon's white jtd mark, inverted to black. Unoptimised: it's an SVG. */}
+          <Image
+            src="/favicon.svg"
+            alt="jtd"
+            width={48}
+            height={48}
+            unoptimized
+            className="h-9 md:h-10 w-auto invert select-none"
+            draggable={false}
+          />
+          <p className="text-base md:text-lg font-medium leading-snug text-gray-600 sm:text-right sm:max-w-[16rem] md:max-w-xs">
+            Kind words from the dentists, teams and brands we&apos;ve worked with.
+          </p>
+        </div>
       </div>
 
       {/* Full width: the negative margins cancel the section's side padding, so the cards run to

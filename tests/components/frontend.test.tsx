@@ -29,6 +29,8 @@ import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
 import TestimonialsSection from "@/app/(frontend)/components/TestimonialsSection";
 import ServicesSection from "@/app/(frontend)/components/ServicesSection";
 import TeamSection from "@/app/(frontend)/components/TeamSection";
+import ContactSection from "@/app/(frontend)/components/ContactSection";
+import FaqSection from "@/app/(frontend)/components/FaqSection";
 import GlassImage from "@/app/(frontend)/components/GlassImage";
 import GlassTextReveal from "@/app/(frontend)/components/GlassTextReveal";
 import PhotoGrid from "@/app/(frontend)/photography/components/PhotoGrid";
@@ -208,6 +210,35 @@ describe("TeamSection", () => {
     sanity.reset([]);
     render(<TeamSection />);
     expect(await screen.findByRole("heading", { name: "Hey, I'm Jaidyn." })).toBeInTheDocument();
+  });
+});
+
+describe("ContactSection", () => {
+  it("shows the slogan heading, the form and the Contact photo beside it", async () => {
+    const { container } = render(<ContactSection />);
+    expect(screen.getByRole("heading", { level: 2, name: "Interested? Let's chat over coffee." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector("#contact img")).not.toBeNull());
+    expect(container.querySelector("#contact img")?.getAttribute("src")).toContain("team-800x1000.jpg");
+  });
+});
+
+describe("FaqSection", () => {
+  it("lists the questions in display order, each opening to its answer", async () => {
+    render(<FaqSection />);
+    const first = await screen.findByRole("button", { name: "How long does a shoot take?" });
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["How long does a shoot take?", "Do you travel?"]);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(first.getAttribute("aria-controls")!)).toHaveTextContent("Usually half a day.");
+  });
+
+  it("renders nothing without FAQs", async () => {
+    sanity.reset([]);
+    const { container } = render(<FaqSection />);
+    await waitFor(() => expect(routes.calls).toContain("/api/faqs?limit=20"));
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

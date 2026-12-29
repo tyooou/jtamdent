@@ -75,7 +75,7 @@ export default function ContactForm() {
       <div>
         <label
           htmlFor="name"
-          className="block text-sm font-medium text-gray-700 mb-1"
+          className="block text-base md:text-lg font-medium text-gray-700 mb-1.5"
         >
           Name
         </label>
@@ -94,7 +94,7 @@ export default function ContactForm() {
       <div>
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-gray-700 mb-1"
+          className="block text-base md:text-lg font-medium text-gray-700 mb-1.5"
         >
           Email
         </label>
@@ -113,7 +113,7 @@ export default function ContactForm() {
       <div>
         <label
           htmlFor="message"
-          className="block text-sm font-medium text-gray-700 mb-1"
+          className="block text-base md:text-lg font-medium text-gray-700 mb-1.5"
         >
           Message
         </label>
@@ -129,13 +129,16 @@ export default function ContactForm() {
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="bg-black text-white py-2 px-4 rounded-2xl hover:bg-gray-800 transition-colors font-medium text-base cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {isSubmitting ? "Sending..." : "Send Message"}
-      </button>
+      {/* Right-aligned with the message box above it. */}
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="bg-black text-white py-2 px-6 rounded-2xl hover:bg-gray-800 transition-colors font-medium text-base cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isSubmitting ? "Sending..." : "Send"}
+        </button>
+      </div>
     </form>
   );
 }

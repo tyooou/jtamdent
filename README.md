@@ -58,6 +58,8 @@ Log in at **[www.jtamdent.com.au/studio](https://www.jtamdent.com.au/studio)**. 
 | --- | --- |
 | **Team** | The white cards near the bottom of the home page, under the contact form, one per person (the navigation bar's **About** button scrolls to them). Fill in their **Name**, **Role** (optional), a **Profile photo** (set the hotspot on their face), **About them** (a short introduction) and **LinkedIn** (optional: their name becomes a link to it). **Display order** sets the sequence: 0 is first. A person shows once they have a photo. |
 | **About** | Only shown while there's no one in **Team** yet: the older "Hey, I'm Jaidyn." heading and introduction text. |
+| **FAQs** | The "Frequently asked questions" list below the contact form on the home page. Each has a **Question** and its **Answer** (shown when the question is opened). **Display order** sets the sequence: 0 is first. The section stays hidden until there is at least one FAQ. |
+| **Contact** | The photo beside the contact form on the home page (on larger screens). Set its hotspot so the subject stays in view. Leave it empty to use the newest photo from **Photos**. |
 | **Profile** | Your photo next to the About text (also only shown while **Team** is empty). Fill in the **Alt text** field with a short description of the photo, for screen readers. |
 | **Photos** | The Photography page. Pick **Commercial** or **Product** so the filters on that page work. The newest photos appear first. |
 | **Videos** | The Videography page. Upload the video to Vimeo first, then paste its Vimeo link here. Choose **16:9** for landscape or **9:16** for portrait. |

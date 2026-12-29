@@ -34,6 +34,12 @@ export const aboutQuery = `*[_type == "about"] | order(_updatedAt desc) [0] {
   content
 }`;
 
+// The contact singleton's photo, or the newest photo from Photos when it has none.
+export const contactPhotoQuery = `coalesce(
+  *[_id == "contact" && defined(photo.asset)][0]{ "url": photo.asset->url, "focus": photo.hotspot{x, y} },
+  *[${PHOTO_FILTER}] | order(_createdAt desc) [0]{ "url": image.asset->url, "focus": image.hotspot{x, y} }
+)`;
+
 export const profileQuery = `*[_type == "profile" && defined(image.asset)] | order(_updatedAt desc) [0] {
   "id": _id,
   "alt": image.alt,
@@ -88,6 +94,12 @@ export const servicesQuery = `*[_type == "service" && defined(title) && defined(
   "height": image.asset->metadata.dimensions.height,
   "focus": image.hotspot{x, y},
   "caption": coalesce(image.caption, null)
+}`;
+
+export const faqsQuery = `*[_type == "faq" && defined(question) && defined(answer)] | order(order asc, question asc) [0...$limit] {
+  "id": _id,
+  question,
+  answer
 }`;
 
 export const teamQuery = `*[_type == "teamMember" && defined(name) && defined(photo.asset)] | order(order asc, name asc) [0...$limit] {

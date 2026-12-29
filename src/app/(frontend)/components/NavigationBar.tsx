@@ -64,10 +64,11 @@ function logoOverDark(logo: HTMLElement | null): "hero" | "section" | null {
 type NavItem = { primary?: boolean } & (
   { label: string; section: string } | { label: string; href: string }
 );
+// In the order the sections come on the home page, then the other pages, then the call to action.
 const NAV_ITEMS: NavItem[] = [
-  { label: "About", section: "about" },
   { label: "Testimonials", section: "testimonials" },
   { label: "Services", section: "services" },
+  { label: "About", section: "about" },
   { label: "Photography", href: "/photography" },
   { label: "Videography", href: "/videography" },
   { label: "Talk to Us", section: "contact", primary: true },

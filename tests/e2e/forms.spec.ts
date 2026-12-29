@@ -19,7 +19,7 @@ test.describe("contact form", () => {
     await page.getByLabel("Name").fill("Test User");
     await page.locator("form").filter({ has: page.getByLabel("Message") }).getByLabel("Email").fill("test@example.com");
     await page.getByLabel("Message").fill("Hello from the release audit.");
-    await page.getByRole("button", { name: "Send Message" }).click();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
 
     await expect(page.getByText("Your message has been sent")).toBeVisible();
     expect(requests[0].postDataJSON()).toEqual({
@@ -32,7 +32,7 @@ test.describe("contact form", () => {
   test("required fields block an empty submit", async ({ page }) => {
     const requests = await mockPost(page, "/api/contact", 200, {});
     await visit(page, "/");
-    await page.getByRole("button", { name: "Send Message" }).click();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
     expect(requests).toHaveLength(0);
   });
 });

@@ -19,6 +19,8 @@ export async function createRouteFetch() {
     "/api/testimonials": await import("@/app/api/testimonials/route"),
     "/api/services": await import("@/app/api/services/route"),
     "/api/team": await import("@/app/api/team/route"),
+    "/api/faqs": await import("@/app/api/faqs/route"),
+    "/api/contact-photo": (await import("@/app/api/contact-photo/route")) as { GET: Handler },
     "/api/email": await import("@/app/api/email/route"),
     "/api/unsubscribe": await import("@/app/api/unsubscribe/route"),
   };

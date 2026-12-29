@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useMotionValueEvent, useScroll } from "framer-motion";
 import { protectImage } from "../lib/dom";
+import GlassTextReveal from "./GlassTextReveal";
 import { useLoaded } from "../hooks/useLoaded";
 
 type Service = {
@@ -57,9 +58,15 @@ export default function ServicesSection() {
           Stacked on phones: heading, photo, cards. */}
       <div className="flex flex-col gap-4 py-8 px-10 sm:px-[120px] md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-0 md:py-0 md:pr-0 md:min-h-[560px] lg:gap-x-8">
         <div className="max-w-2xl md:col-start-1 md:row-start-1 md:pt-12 md:pb-6">
-          <h2 id="services-heading" className="text-3xl md:text-4xl font-bold mb-2">
+          {/* Not shown, but names the section for screen readers and the navbar's link. */}
+          <h2 id="services-heading" className="sr-only">
             Services
           </h2>
+          {/* The other sections' glint slogan, in its default colours for a dark background. */}
+          <GlassTextReveal
+            text="Everything your practice needs, on camera."
+            className="text-3xl md:text-4xl lg:text-5xl font-bold leading-[1.05] tracking-tight mb-3"
+          />
           <p className="text-sm sm:text-base text-white/60 leading-relaxed">
             Photography and video made for dental practices, brands and the people behind them.
           </p>

@@ -66,7 +66,8 @@ export default function GlassTextReveal({
   dimColor = "rgb(255 255 255 / 0.2)",
   litColor = "rgb(244 244 240 / 0.88)",
   glintColor = "#ffffff",
-  edgeColor = "rgb(190 216 255 / 0.95)",
+  // Grey, not tinted: a monochrome glint.
+  edgeColor = "rgb(176 176 176 / 0.95)",
 }: Props) {
   const ref = useRef<HTMLElement>(null);
   const Element = as as ElementType;
