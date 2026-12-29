@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Slogan from "./Slogan";
+import LandingMetrics from "./LandingMetrics";
 import { HERO_GRADE } from "../lib/landingMirror";
+import { getSmoothScroll } from "../lib/smoothScroll";
 
 // Parallax, as three depths: the page scrolls at full speed, the slogan at 80% (it drifts down
 // 0.2px per pixel scrolled) and the video at 60% (0.4px), so the video lags furthest behind.
@@ -14,6 +16,13 @@ const PARALLAX_MAX_SCROLL = 2000;
 type LandingVideoProps = {
   isActive?: boolean;
 };
+
+// Scrolls down one screen, through Lenis when it's running so the motion matches the wheel.
+function scrollOn() {
+  const lenis = getSmoothScroll();
+  if (lenis) lenis.scrollTo(window.innerHeight, { duration: 1.2 });
+  else window.scrollTo({ top: window.innerHeight, behavior: "smooth" });
+}
 
 export default function LandingVideo({ isActive = true }: LandingVideoProps) {
   const [showScroll, setShowScroll] = useState(true);
@@ -201,21 +210,31 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
           <Slogan />
         </div>
       </motion.div>
-      {/* Scroll Down Indicator */}
+      {/* The metrics, stacked over the right of the video (vertically centred, clear of the
+          headline), drifting with the same parallax as the headline. They play once the splash
+          has gone. */}
+      <div className="absolute right-12 top-1/2 -translate-y-1/2 z-10 hidden lg:block">
+        <motion.div style={{ y: sloganY }}>
+          <LandingMetrics play={isActive && isVideoReady && !showLoadingOverlay} />
+        </motion.div>
+      </div>
+      {/* "Scroll" on a frosted glass card, bottom-right at the headline's inset (just
+          the arrow on phones, where the headline needs the width). Pressing it scrolls down a
+          screen. Fades out once the visitor has scrolled. */}
       {isActive && (
-        <div
-          // Bottom-right at the headline's inset, so it never sits on the headline.
-          className={`absolute bottom-4 right-4 md:bottom-12 md:right-12 flex flex-col items-center z-20 pointer-events-none transition-opacity duration-500 ${showScroll ? "opacity-100" : "opacity-0"}`}
+        <button
+          type="button"
+          onClick={scrollOn}
+          tabIndex={showScroll ? undefined : -1}
+          aria-hidden={!showScroll || undefined}
+          className={`scroll-cue absolute bottom-4 right-4 md:bottom-12 md:right-12 z-20 transition-opacity duration-500 ${showScroll ? "opacity-100" : "opacity-0 pointer-events-none"}`}
         >
-          {/* <span className="animate-bounce text-white text-md mb-1 select-none">{isMobile ? "Swipe up" : "Scroll down"}</span> */}
-          <svg className="w-6 h-6 animate-bounce text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            {isMobile ? (
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 15l-7-7-7 7" />
-            ) : (
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            )}
+          <span className="sr-only md:not-sr-only">Scroll</span>
+          {/* A plain down arrow (shaft and head). */}
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m0 0-6-6m6 6 6-6" />
           </svg>
-        </div>
+        </button>
       )}
       <style jsx>{`
         .loading-title {

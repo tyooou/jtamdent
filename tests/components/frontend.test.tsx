@@ -25,6 +25,7 @@ vi.mock("next/image", () => ({
 import AboutSection from "@/app/(frontend)/components/AboutSection";
 import LandingVideo from "@/app/(frontend)/components/LandingVideo";
 import MetricSection from "@/app/(frontend)/components/MetricSection";
+import LandingMetrics from "@/app/(frontend)/components/LandingMetrics";
 import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
 import TestimonialsSection from "@/app/(frontend)/components/TestimonialsSection";
 import ServicesSection from "@/app/(frontend)/components/ServicesSection";
@@ -234,6 +235,18 @@ describe("MetricSection", () => {
   });
 });
 
+describe("LandingMetrics", () => {
+  it("lists the first three metrics from Sanity as label and number pairs", async () => {
+    render(<LandingMetrics play={false} />);
+    await waitFor(() => expect(routes.calls).toContain("/api/metrics?limit=10"));
+    await waitFor(() =>
+      expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["Hours of content", "Projects completed", "Years of experience"]),
+    );
+    // Not counting yet: it waits for the video.
+    expect(screen.getAllByRole("definition").map((d) => d.textContent)).toEqual(["0+", "0", "0+"]);
+  });
+});
+
 describe("RecentWorksSection", () => {
   it("renders videos as <video> and images as <img>", async () => {
     const { container } = render(<RecentWorksSection />);
@@ -388,7 +401,10 @@ describe("LandingVideo", () => {
     vi.stubGlobal("innerWidth", 1280);
     const previous = "https://cdn.sanity.io/files/test/production/previous.mp4";
     localStorage.setItem("landing-video-url-v3-desktop", previous);
-    vi.spyOn(sanity.client, "fetch").mockRejectedValueOnce(new Error("sanity down"));
+    // Only the landing video query fails (the metrics over the video fetch too).
+    const fetch = sanity.client.fetch.bind(sanity.client);
+    vi.spyOn(sanity.client, "fetch").mockImplementation(((query: string, ...rest: unknown[]) =>
+      query.includes("landingVideo") ? Promise.reject(new Error("sanity down")) : fetch(query, ...(rest as []))) as typeof sanity.client.fetch);
 
     const { container } = render(<LandingVideo />);
     await waitFor(() => expect(routes.calls).toContain("/api/landing-videos?type=desktop"));

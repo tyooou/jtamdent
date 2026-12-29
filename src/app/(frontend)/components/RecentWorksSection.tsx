@@ -182,7 +182,7 @@ export default function RecentWorksSection() {
           {/* Lit by a glint as it scrolls into view; colours for the white page. */}
           <GlassTextReveal
             text="Dentistry, captured the way your patients see it."
-            className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight max-w-3xl"
+            className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.05] tracking-tight max-w-4xl"
             dimColor="rgb(10 10 10 / 0.2)"
             litColor="rgb(10 10 10 / 0.9)"
             glintColor="rgb(226 226 226)"
