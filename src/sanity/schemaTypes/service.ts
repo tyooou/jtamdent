@@ -24,6 +24,14 @@ export const service = defineType({
       type: "image",
       description: "Shown large beside the description, cropped to fit. Set the hotspot to keep the subject in view.",
       options: { hotspot: true },
+      fields: [
+        defineField({
+          name: "caption",
+          type: "string",
+          description: "Optional. Shown on a small glass card over the photo, e.g. who or where it is.",
+          validation: (rule) => rule.max(120),
+        }),
+      ],
       validation: (rule) => rule.required(),
     }),
     defineField({

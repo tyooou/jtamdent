@@ -84,7 +84,8 @@ export const servicesQuery = `*[_type == "service" && defined(title) && defined(
   "url": image.asset->url,
   "width": image.asset->metadata.dimensions.width,
   "height": image.asset->metadata.dimensions.height,
-  "focus": image.hotspot{x, y}
+  "focus": image.hotspot{x, y},
+  "caption": coalesce(image.caption, null)
 }`;
 
 export const companiesQuery = `*[_type == "company" && defined(logo.asset)] | order(order asc, name asc) [0...$limit] {

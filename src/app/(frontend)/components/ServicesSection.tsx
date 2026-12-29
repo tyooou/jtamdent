@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useMotionValueEvent, useScroll } from "framer-motion";
 import { protectImage } from "../lib/dom";
 
 type Service = {
@@ -12,11 +13,13 @@ type Service = {
   width: number;
   height: number;
   focus: { x: number; y: number } | null;
+  caption: string | null;
 };
 
 /**
  * Services from Sanity (`service` documents) on a black block, in two columns: a vertical list of
- * cards on the left, one per service, and the photos on the right. Hovering a card (tapping it on
+ * cards on the left, one per service, and the photos filling the right column, each with its
+ * optional caption (the photo's Caption in Sanity) on a frosted glass card. Hovering a card (tapping it on
  * a touch screen, or focusing it with the keyboard) opens it to show its description and
  * cross-fades the photo column to its photo. The last one shown stays open when the pointer
  * leaves. Renders nothing until there is at least one service.
@@ -47,8 +50,12 @@ export default function ServicesSection() {
       data-nav-dark
       className="bg-black text-white scroll-mt-[60px] lg:scroll-mt-[68px]"
     >
-      <div className="max-w-6xl mx-auto px-4 md:px-10 py-8 md:py-12">
-        <div className="mb-4 md:mb-6 max-w-2xl">
+      {/* Lined up with the Recent Work header on the left (120px in; 40px on phones). From md,
+          two columns: the heading and cards on the left, and the photo filling the right column
+          from the top of the block to the bottom and out to the right edge of the screen.
+          Stacked on phones: heading, photo, cards. */}
+      <div className="flex flex-col gap-4 py-8 px-10 sm:px-[120px] md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-0 md:py-0 md:pr-0 md:min-h-[560px] lg:gap-x-8">
+        <div className="max-w-2xl md:col-start-1 md:row-start-1 md:pt-12 md:pb-6">
           <h2 id="services-heading" className="text-3xl md:text-4xl font-bold mb-2">
             Services
           </h2>
@@ -57,27 +64,19 @@ export default function ServicesSection() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] md:items-start md:gap-6 lg:gap-8">
-          <ol className="services-list order-2 md:order-1">
-            {items.map((item, i) => (
-              <ServiceCard
-                key={item.id}
-                item={item}
-                index={i}
-                active={i === active}
-                onShow={() => setActive(i)}
-              />
-            ))}
-          </ol>
+        <ol className="services-list order-3 md:order-none md:col-start-1 md:row-start-2 md:pb-12">
+          {items.map((item, i) => (
+            <ServiceCard
+              key={item.id}
+              item={item}
+              index={i}
+              active={i === active}
+              onShow={() => setActive(i)}
+            />
+          ))}
+        </ol>
 
-          <div className="services-frame order-1 md:order-2" aria-hidden="true">
-            {items.map((item, i) => (
-              <div key={item.id} className={`service-photo${i === active ? " is-active" : ""}`}>
-                <ServicePhoto item={item} />
-              </div>
-            ))}
-          </div>
-        </div>
+        <ServicesFrame items={items} active={active} />
       </div>
     </section>
   );
@@ -110,6 +109,36 @@ function ServiceCard({ item, index, active, onShow }: CardProps) {
   );
 }
 
+// How far the photos drift either way while the frame crosses the screen, as a share of its
+// height. .parallax-media zooms them in enough to cover it.
+const PARALLAX = 5; // %
+
+// The photo column. Its own component so useScroll's target is always mounted (it throws on a
+// ref that isn't attached, and the section renders nothing until there are services).
+function ServicesFrame({ items, active }: { items: Service[]; active: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Parallax, written straight to a CSS variable so scrolling doesn't re-render.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    ref.current?.style.setProperty("--parallax-y", `${((v - 0.5) * 2 * PARALLAX).toFixed(2)}%`);
+  });
+
+  return (
+    <div ref={ref} className="services-frame order-2 md:order-none md:col-start-2 md:row-start-1 md:row-span-2">
+      {items.map((item, i) => (
+        // Only the current photo's caption is read out; the photos themselves are decorative.
+        <div key={item.id} className={`service-photo${i === active ? " is-active" : ""}`} aria-hidden={i !== active || undefined}>
+          {/* The drift moves this layer; the photo inside keeps its own settle-in zoom. */}
+          <div className="parallax-media absolute inset-0">
+            <ServicePhoto item={item} />
+          </div>
+          {item.caption && <p className="service-caption">{item.caption}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ServicePhoto({ item }: { item: Service }) {
   const position = item.focus ? `${item.focus.x * 100}% ${item.focus.y * 100}%` : "50% 50%";
   return (
@@ -121,7 +150,7 @@ function ServicePhoto({ item }: { item: Service }) {
       alt=""
       crossOrigin="anonymous"
       fill
-      sizes="(min-width: 1152px) 680px, (min-width: 768px) 62vw, 100vw"
+      sizes="(min-width: 768px) 60vw, 100vw"
       className="object-cover select-none"
       style={{ objectPosition: position }}
       {...protectImage}

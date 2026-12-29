@@ -793,6 +793,13 @@ body.landing-loading .site-navbar {
     aspect-ratio: 4 / 3;
     overflow: hidden;
   }
+  /* From md it fills its grid cell: the right column, the block's full height. */
+  @media (min-width: 768px) {
+    .services-frame {
+      aspect-ratio: auto;
+      height: 100%;
+    }
+  }
   .service-photo {
     position: absolute;
     inset: 0;
@@ -894,8 +901,8 @@ body.landing-loading .site-navbar {
  * to the card's GlassSurface, which follows it.
  */
 @layer components {
-  /* Recent Work parallax: --parallax-y is set on the strip as it scrolls. Zoomed in 12% so a 5%
-     drift either way never shows an edge. */
+  /* Parallax for the Recent Work and Services photos: --parallax-y is set on the strip or frame
+     as it scrolls. Zoomed in 12% so a 5% drift either way never shows an edge. */
   .parallax-media {
     transform: translateY(var(--parallax-y, 0%)) scale(1.12);
     will-change: transform;
@@ -905,7 +912,9 @@ body.landing-loading .site-navbar {
       transform: none;
     }
   }
-  .work-caption {
+  /* .service-caption: the same glass over a Services photo (ServicesSection.tsx). */
+  .work-caption,
+  .service-caption {
     position: absolute;
     top: 14px;
     left: 14px;
@@ -934,12 +943,25 @@ body.landing-loading .site-navbar {
     }
   }
   @media (min-width: 768px) {
-    .work-caption {
+    .work-caption,
+    .service-caption {
       top: 22px;
       left: 22px;
       padding: 16px 20px 17px;
       border-radius: 18px;
     }
+  }
+  /* Square, like the rest of the Services block (the doubled class beats the md rule above). */
+  .service-caption.service-caption {
+    border-radius: 0;
+  }
+  .service-caption {
+    max-width: min(360px, calc(100% - 28px));
+    margin: 0;
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.35;
+    color: #ffffff;
   }
 }
 

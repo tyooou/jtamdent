@@ -152,6 +152,9 @@ describe("ServicesSection", () => {
     expect(photos).toHaveLength(2);
     expect(photos[0]).toHaveStyle({ objectPosition: "30% 60%" });
     expect(photos[0].closest(".service-photo")).toHaveClass("is-active");
+    // The current photo's caption, from Sanity; the other photos are hidden from screen readers.
+    expect(screen.getByText("Dr Ava Chen, Smile Co.")).toHaveClass("service-caption");
+    expect(photos[1].closest(".service-photo")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("opens a card and shows its photo on hover, and keeps it open when the pointer leaves", async () => {

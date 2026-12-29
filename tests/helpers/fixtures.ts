@@ -85,7 +85,7 @@ export function buildDataset() {
     // Unpublished edits are never served.
     { _id: "drafts.testimonial-a", _type: "testimonial", _createdAt: at(4), _updatedAt: at(4), name: "Draft edit", quote: "Unpublished", order: 0 },
     { _id: "service-b", _type: "service", _createdAt: at(1), _updatedAt: at(1), title: "Videography", order: 1, image: { _type: "image", ...ref(serviceImage) } },
-    { _id: "service-a", _type: "service", _createdAt: at(2), _updatedAt: at(2), title: "Clinical photography", description: "Cases documented chairside.", order: 0, image: { _type: "image", ...ref(serviceImage), hotspot: { _type: "sanity.imageHotspot", x: 0.3, y: 0.6, width: 0.5, height: 0.5 } } },
+    { _id: "service-a", _type: "service", _createdAt: at(2), _updatedAt: at(2), title: "Clinical photography", description: "Cases documented chairside.", order: 0, image: { _type: "image", ...ref(serviceImage), caption: "Dr Ava Chen, Smile Co.", hotspot: { _type: "sanity.imageHotspot", x: 0.3, y: 0.6, width: 0.5, height: 0.5 } } },
     // No photo yet: must not reach the section.
     { _id: "service-no-image", _type: "service", _createdAt: at(3), _updatedAt: at(3), title: "Coming soon", order: 2 },
     // Unpublished edits are never served.

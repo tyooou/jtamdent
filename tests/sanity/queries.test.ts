@@ -86,12 +86,12 @@ describe("GROQ queries", () => {
     ]);
   });
 
-  it("services: display order, only those with a photo, hotspot when set", async () => {
+  it("services: display order, only those with a photo, hotspot and caption when set", async () => {
     const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.servicesQuery, { limit: 12 });
     const url = "https://cdn.sanity.io/images/test/production/service-1600x2000.jpg";
     expect(docs).toEqual([
-      { id: "service-a", title: "Clinical photography", description: "Cases documented chairside.", url, width: 1600, height: 2000, focus: { x: 0.3, y: 0.6 } },
-      { id: "service-b", title: "Videography", description: null, url, width: 1600, height: 2000, focus: null },
+      { id: "service-a", title: "Clinical photography", description: "Cases documented chairside.", url, width: 1600, height: 2000, focus: { x: 0.3, y: 0.6 }, caption: "Dr Ava Chen, Smile Co." },
+      { id: "service-b", title: "Videography", description: null, url, width: 1600, height: 2000, focus: null, caption: null },
     ]);
   });
 

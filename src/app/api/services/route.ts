@@ -13,6 +13,8 @@ export type Service = {
   height: number;
   // The image's hotspot (0–1 from the top left), or null when none was set.
   focus: { x: number; y: number } | null;
+  // Shown over the photo.
+  caption: string | null;
 };
 
 export async function GET(request: NextRequest) {
