@@ -72,11 +72,20 @@ body.landing-loading .site-navbar {
       color var(--nav-fade) var(--nav-ease-out);
   }
   /* Compact bar: the buttons are solid (Contact stays solid black, see .nav-pill-primary). */
-  .site-navbar[data-compact] {
+  /* .nav-pills-light: navbar buttons used elsewhere on the white page, looking the same. */
+  .site-navbar[data-compact],
+  .nav-pills-light {
     --nav-fg: #0a0a0a;
     --nav-pill: #ededef;
     --nav-pill-hover: #e4e4e7;
     --nav-pill-active: #d9d9dc;
+  }
+
+  .nav-pills-light {
+    --nav-ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --nav-hover: 150ms;
+    --nav-press: 100ms;
+    color: var(--nav-fg);
   }
 
   /*
@@ -818,6 +827,143 @@ body.landing-loading .site-navbar {
     .service-photo img {
       transform: none;
       transition: none;
+    }
+  }
+}
+
+/*
+ * Glass edge light (GlassImage.tsx): overlays above an image that make it read as a thin slab of
+ * glass lit from below. The light sits at (--light-x, --light-y), which GlassSurface moves towards
+ * the pointer; --glass-intensity scales every highlight. Both overlays inherit the wrapper's
+ * radius, so the highlights follow its corners. The edge is a 1px ring: its padding box is
+ * masked out of its border box, leaving only the outermost pixel of the gradients. (An inset
+ * box-shadow on the <img> wouldn't show: the image paints over it.)
+ */
+@layer components {
+  .glass-surface {
+    position: relative;
+    overflow: hidden;
+  }
+  .glass-glow,
+  .glass-edge {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  /* Rises about 10% of the height from the bottom, centred under the light. */
+  .glass-glow {
+    background: radial-gradient(
+      70% 10% at var(--light-x) 100%,
+      rgb(255 255 255 / calc(0.35 * var(--glass-intensity))),
+      rgb(255 255 255 / 0) 100%
+    );
+  }
+  .glass-edge {
+    box-sizing: border-box;
+    padding: 1px;
+    background:
+      /* Bright where the light is, fading out before the far corners. */
+      radial-gradient(
+        50% 60% at var(--light-x) var(--light-y),
+        rgb(255 255 255 / calc(0.95 * var(--glass-intensity))),
+        rgb(255 255 255 / 0) 100%
+      ),
+      /* The faint top edge, fading down the sides. */
+      linear-gradient(
+        to bottom,
+        rgb(255 255 255 / calc(0.15 * var(--glass-intensity))),
+        rgb(255 255 255 / 0) 30%
+      );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+}
+
+/*
+ * A Recent Work card's caption (RecentWorksSection.tsx): frosted glass in the top-left corner.
+ * The backdrop is blurred, saturated and dimmed a little so white text stays readable over light
+ * photos, with a faint top edge and rim. Lets the pointer through
+ * to the card's GlassSurface, which follows it.
+ */
+@layer components {
+  /* Recent Work parallax: --parallax-y is set on the strip as it scrolls. Zoomed in 12% so a 5%
+     drift either way never shows an edge. */
+  .parallax-media {
+    transform: translateY(var(--parallax-y, 0%)) scale(1.12);
+    will-change: transform;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .parallax-media {
+      transform: none;
+    }
+  }
+  .work-caption {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 20;
+    /* Phones' cards are tall and narrow, so 20% of them would be too thin to read. */
+    max-width: 70%;
+    padding: 12px 16px 13px;
+    border-radius: 14px;
+    text-align: left;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.12)),
+      rgb(16 16 20 / 0.18);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      inset 0 0 0 1px rgb(255 255 255 / 0.07),
+      0 8px 24px rgb(0 0 0 / 0.18);
+    -webkit-backdrop-filter: blur(32px) saturate(140%) brightness(0.75);
+    backdrop-filter: blur(32px) saturate(140%) brightness(0.75);
+  }
+  /* At most a fifth of the card's width, from where the cards turn landscape. */
+  @media (min-width: 640px) {
+    .work-caption {
+      max-width: 20%;
+    }
+  }
+  @media (min-width: 768px) {
+    .work-caption {
+      top: 22px;
+      left: 22px;
+      padding: 16px 20px 17px;
+      border-radius: 18px;
+    }
+  }
+}
+
+/*
+ * GlassTextReveal.tsx: the text is painted by its span's moving gradient. The span must stay
+ * inline (not block or inline-block): an inline element's background runs across its lines as if
+ * they were one long line, which is what makes the glint go line by line.
+ */
+@layer components {
+  .glass-text-reveal {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    background-repeat: no-repeat;
+    -webkit-box-decoration-break: slice;
+    box-decoration-break: slice;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-text-reveal {
+      /* !important: the gradient is an inline style. */
+      background-image: none !important;
+      color: var(--glass-text-lit);
+      -webkit-text-fill-color: var(--glass-text-lit);
     }
   }
 }

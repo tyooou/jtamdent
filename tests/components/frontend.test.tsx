@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ImgHTMLAttributes } from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { buildDataset } from "../helpers/fixtures";
 import { sanity } from "../helpers/mocks";
 import { createRouteFetch } from "../helpers/routeFetch";
@@ -28,6 +28,8 @@ import MetricSection from "@/app/(frontend)/components/MetricSection";
 import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
 import TestimonialsSection from "@/app/(frontend)/components/TestimonialsSection";
 import ServicesSection from "@/app/(frontend)/components/ServicesSection";
+import GlassImage from "@/app/(frontend)/components/GlassImage";
+import GlassTextReveal from "@/app/(frontend)/components/GlassTextReveal";
 import PhotoGrid from "@/app/(frontend)/photography/components/PhotoGrid";
 import VideoGrid from "@/app/(frontend)/videography/components/VideoGrid";
 import { filterByCategory } from "@/app/(frontend)/hooks/usePagedMedia";
@@ -213,24 +215,92 @@ describe("MetricSection", () => {
 describe("RecentWorksSection", () => {
   it("renders videos as <video> and images as <img>", async () => {
     const { container } = render(<RecentWorksSection />);
-    expect(await screen.findByText("Newer video work")).toBeInTheDocument();
+    expect((await screen.findAllByText("Newer video work")).length).toBeGreaterThan(0);
     expect(container.querySelector("video")).toHaveAttribute("src", "https://cdn.sanity.io/files/test/production/work-video.mp4");
+    // Only the real card has alt text; the copies that let it loop are hidden.
     expect(screen.getByAltText("Older image work")).toHaveAttribute("src", "https://cdn.sanity.io/images/test/production/work-image-1200x800.jpg");
   });
 
-  it("opens the centred work in a lightbox that pages and closes with the keyboard", async () => {
-    render(<RecentWorksSection />);
-    fireEvent.click(await screen.findByText("Newer video work"));
-    expect(screen.getByRole("dialog", { name: "Newer video work" })).toBeInTheDocument();
-    expect(document.body).toHaveClass("overflow-hidden");
-    expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+  it("loops, and slides to a neighbouring card when it's clicked or pressed", async () => {
+    const { container } = render(<RecentWorksSection />);
+    await screen.findAllByText("Newer video work");
+    const current = () => container.querySelector(".opacity-100 h3")?.textContent;
+    expect(current()).toBe("Newer video work");
+    // With two works, the card before the first is a copy of the second: the loop.
+    const [before, after] = screen.getAllByRole("button", { name: "Show Older image work" });
+    fireEvent.click(before);
+    expect(current()).toBe("Older image work");
+    fireEvent.keyDown(screen.getAllByRole("button", { name: "Show Newer video work" })[1], { key: "Enter" });
+    expect(current()).toBe("Newer video work");
+    fireEvent.click(after);
+    expect(current()).toBe("Older image work");
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByRole("dialog", { name: "Older image work" })).toBeInTheDocument();
+  it("plays only the current card's video, once the carousel is on screen", async () => {
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    play.mockClear();
+    const NoopObserver = globalThis.IntersectionObserver;
+    onTestFinished(() => {
+      vi.stubGlobal("IntersectionObserver", NoopObserver);
+    });
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private callback: IntersectionObserverCallback) {}
+        observe(target: Element) {
+          this.callback([{ isIntersecting: true, target } as unknown as IntersectionObserverEntry], this as never);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const { container } = render(<RecentWorksSection />);
+    await screen.findAllByText("Newer video work");
+    // Three copies of the one video (the loop's copies), and only the current one plays.
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+    const videos = [...container.querySelectorAll("video")];
+    expect(videos).toHaveLength(3);
+    expect(play.mock.contexts[0]).toBe(videos[1]);
+    expect(videos.map((v) => v.loop)).toEqual([true, true, true]);
+  });
 
-    fireEvent.keyDown(window, { key: "Escape" });
+  it("does nothing when the current card is clicked, and links to the galleries", async () => {
+    const { container } = render(<RecentWorksSection />);
+    fireEvent.click((await screen.findAllByText("Newer video work"))[1]);
+    expect(container.querySelector(".opacity-100 h3")?.textContent).toBe("Newer video work");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.body).not.toHaveClass("overflow-hidden");
+    expect(screen.getByRole("link", { name: "Photography" })).toHaveAttribute("href", "/photography");
+    expect(screen.getByRole("link", { name: "Videography" })).toHaveAttribute("href", "/videography");
+  });
+});
+
+describe("GlassImage", () => {
+  it("renders the image with hidden highlight overlays, lit at the bottom centre", () => {
+    render(<GlassImage src="/a.jpg" alt="A smile" width={400} height={300} radius={12} className="extra" />);
+    const img = screen.getByAltText("A smile");
+    const surface = img.parentElement!;
+    expect(surface).toHaveClass("glass-surface", "extra");
+    expect(surface.style.borderRadius).toBe("12px");
+    expect(surface.style.getPropertyValue("--light-x")).toBe("50%");
+    expect(surface.style.getPropertyValue("--light-y")).toBe("100%");
+    const overlays = surface.querySelectorAll('[aria-hidden="true"]');
+    expect([...overlays].map((el) => el.className)).toEqual(["glass-glow", "glass-edge"]);
+  });
+});
+
+describe("GlassTextReveal", () => {
+  it("keeps the tag and plain text, painted by a gradient on an inline span, dim at the start", () => {
+    render(<GlassTextReveal as="h2" text="Lit by glass" className="text-5xl" dimColor="red" litColor="blue" />);
+    const heading = screen.getByRole("heading", { level: 2, name: "Lit by glass" });
+    expect(heading).toHaveClass("text-5xl");
+    const span = heading.firstElementChild as HTMLElement;
+    expect(span.tagName).toBe("SPAN");
+    expect(span).toHaveClass("glass-text-reveal");
+    expect(span.children).toHaveLength(0);
+    expect(span.style.backgroundImage).toContain("linear-gradient");
+    // At 0 the glint sits before the text, so the end of the gradient is the dim colour.
+    expect(span.style.backgroundImage).toMatch(/red 100%\)$/);
+    expect(span.style.getPropertyValue("--glass-text-lit")).toBe("blue");
   });
 });
 
