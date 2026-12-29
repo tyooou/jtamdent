@@ -24,7 +24,6 @@ vi.mock("next/image", () => ({
 
 import AboutSection from "@/app/(frontend)/components/AboutSection";
 import LandingVideo from "@/app/(frontend)/components/LandingVideo";
-import MetricSection from "@/app/(frontend)/components/MetricSection";
 import LandingMetrics from "@/app/(frontend)/components/LandingMetrics";
 import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
 import TestimonialsSection from "@/app/(frontend)/components/TestimonialsSection";
@@ -102,12 +101,18 @@ describe("VideoGrid", () => {
 });
 
 describe("TestimonialsSection", () => {
-  it("shows each testimonial's quote, name, role and photo, with initials when there is no photo", async () => {
+  it("shows each testimonial's background photo, quote, name, role and photo, with initials when there is no photo", async () => {
     render(<TestimonialsSection />);
     expect(await screen.findByText("The photos transformed our website.")).toBeInTheDocument();
     expect(screen.getAllByText("Dr Ava Chen")[0]).toBeInTheDocument();
     expect(screen.getAllByText("Principal Dentist")[0]).toBeInTheDocument();
-    expect(document.querySelector("#testimonials img")?.getAttribute("src")).toContain("avatar-a-400x400.jpg?w=160");
+    const card = screen.getAllByText("The photos transformed our website.")[0].closest("figure")!;
+    const [background, avatar] = card.querySelectorAll("img");
+    expect(background.getAttribute("src")).toContain("service-1600x2000.jpg");
+    expect(background).toHaveStyle({ objectPosition: "40% 20%" });
+    expect(avatar.getAttribute("src")).toContain("avatar-a-400x400.jpg?w=160");
+    // The quote and the person are each on a glass panel.
+    expect(card.querySelectorAll(".testimonial-glass")).toHaveLength(2);
     expect(screen.getAllByText("BL")[0]).toBeInTheDocument();
   });
 
@@ -214,27 +219,6 @@ describe("AboutSection", () => {
   });
 });
 
-describe("MetricSection", () => {
-  it("renders metrics from Sanity in display order", async () => {
-    render(<MetricSection />);
-    await waitFor(() =>
-      expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent).slice(0, 3)).toEqual([
-        "Hours of content",
-        "Projects completed",
-        "Years of experience",
-      ]),
-    );
-    expect(screen.getByText("Hours")).toBeInTheDocument(); // description from Sanity, not the default
-  });
-
-  it("keeps the default metrics when Sanity has none", async () => {
-    sanity.reset([]);
-    render(<MetricSection />);
-    await waitFor(() => expect(routes.calls).toContain("/api/metrics?limit=10"));
-    expect(screen.getByText(/Capturing compelling visual stories/)).toBeInTheDocument();
-  });
-});
-
 describe("LandingMetrics", () => {
   it("lists the first three metrics from Sanity as label and number pairs", async () => {
     render(<LandingMetrics play={false} />);
@@ -244,6 +228,13 @@ describe("LandingMetrics", () => {
     );
     // Not counting yet: it waits for the video.
     expect(screen.getAllByRole("definition").map((d) => d.textContent)).toEqual(["0+", "0", "0+"]);
+  });
+
+  it("keeps the default metrics when Sanity has none", async () => {
+    sanity.reset([]);
+    render(<LandingMetrics play={false} />);
+    await waitFor(() => expect(routes.calls).toContain("/api/metrics?limit=10"));
+    expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["Hours of content", "Projects completed", "Years of experience"]);
   });
 });
 

@@ -14,6 +14,42 @@ type Instance = {
   capture?: GlassCapture;
 };
 
+/**
+ * Destroys a LiquidGlass instance and frees its WebGL context. The library's destroy() deletes
+ * its buffers and programs but leaves the context alive until garbage collection, and browsers
+ * cap how many a page may hold (Safari's cap is low). Every remount (the mobile breakpoint, page
+ * changes, hot reloads in dev) makes a new one, so without this they pile up until a new instance
+ * can't compile its shaders ("attachShader must be an instance of WebGLShader"). `renderer.gl` is
+ * internal to 1.0.3, like `capture` above.
+ */
+export function destroyGlass(instance: { destroy(): void } | null | undefined) {
+  if (!instance) return;
+  const gl = (instance as { renderer?: { gl?: WebGLRenderingContext | null } }).renderer?.gl;
+  instance.destroy();
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+}
+
+// Waits before each retry of a failed start, in ms.
+const RETRY_DELAYS = [1000, 3000];
+
+/**
+ * LiquidGlass.init, tried again (after RETRY_DELAYS) if it throws. A new WebGL context can come
+ * up already lost when the page is at the browser's context limit, and the library then fails to
+ * compile its shaders; the browser frees contexts as old ones are collected, so a later attempt
+ * often succeeds. Resolves null if `cancelled()` turns true meanwhile; throws the last error.
+ */
+export async function initGlass<T>(init: () => Promise<T>, cancelled: () => boolean): Promise<T | null> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await init();
+    } catch (err) {
+      if (attempt >= RETRY_DELAYS.length) throw err;
+      await new Promise((resolve) => window.setTimeout(resolve, RETRY_DELAYS[attempt]));
+      if (cancelled()) return null;
+    }
+  }
+}
+
 /** The library's internal page-snapshot tool (`HtmlCapture`), as used here. */
 export type GlassCapture = {
     captureElement(element: HTMLElement, force?: boolean): Promise<void>;
@@ -191,9 +227,10 @@ export function useLiquidGlass(
       try {
         const { LiquidGlass } = await import("@ybouane/liquidglass");
         if (cancelled) return;
-        const created = (await LiquidGlass.init({ root, glassElements: [el] })) as unknown as Instance;
+        const created = (await initGlass(() => LiquidGlass.init({ root, glassElements: [el] }), () => cancelled)) as unknown as Instance | null;
+        if (!created) return;
         if (cancelled) {
-          created.destroy();
+          destroyGlass(created);
           return;
         }
         instance = created;
@@ -227,7 +264,7 @@ export function useLiquidGlass(
       else window.clearTimeout(idle);
       cancelAnimationFrame(frame);
       stopWatching?.();
-      instance?.destroy();
+      destroyGlass(instance);
       setInstance(null);
     };
   }, [glassRef]);

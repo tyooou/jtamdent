@@ -11,6 +11,9 @@ export type Testimonial = {
   linkedin: string | null;
   quote: string;
   photoUrl: string | null;
+  // The background photo, and its hotspot (0–1 from the top left).
+  imageUrl: string | null;
+  imageFocus: { x: number; y: number } | null;
 };
 
 export async function GET(request: NextRequest) {

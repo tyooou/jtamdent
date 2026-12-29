@@ -53,6 +53,7 @@
     "eslint-config-next": "^16.4.6",
     "groq-js": "^1.30.3",
     "jsdom": "^31.0.1",
+    "patch-package": "8.0.1",
     "pg": "^8.23.1",
     "simple-git-hooks": "^2.14.0",
     "tailwindcss": "^4",

@@ -74,7 +74,9 @@ export const testimonialsQuery = `*[_type == "testimonial" && defined(quote)] | 
   "role": coalesce(role, null),
   "linkedin": coalesce(linkedin, null),
   quote,
-  "photoUrl": photo.asset->url
+  "photoUrl": photo.asset->url,
+  "imageUrl": image.asset->url,
+  "imageFocus": image.hotspot{x, y}
 }`;
 
 export const servicesQuery = `*[_type == "service" && defined(title) && defined(image.asset)] | order(order asc, title asc) [0...$limit] {

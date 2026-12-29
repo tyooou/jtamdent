@@ -3,7 +3,7 @@
 import NavigationBar from "./components/NavigationBar";
 import Footer from "./components/Footer";
 import Section from "./components/Section";
-import MetricSection from "./components/MetricSection";
+import ContactSection from "./components/ContactSection";
 import RecentWorksSection from "./components/RecentWorksSection";
 import TeamSection from "./components/TeamSection";
 import CompanyCarousel from "./components/CompanyCarousel";
@@ -32,7 +32,7 @@ export default function Home() {
       <CompanyCarousel />
       <TestimonialsSection />
       <ServicesSection />
-      <MetricSection />
+      <ContactSection />
       <Section>
         <div id="about" className="scroll-mt-16 md:scroll-mt-28">
           <TeamSection />

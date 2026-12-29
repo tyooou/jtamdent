@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type RefObject } from "react";
 import type { GlassConfig } from "@ybouane/liquidglass";
-import type { GlassStatus } from "./useLiquidGlass";
+import { destroyGlass, initGlass, type GlassStatus } from "./useLiquidGlass";
 import { paintLandingVideo } from "../lib/landingMirror";
 
 type Instance = { destroy(): void; markChanged(element?: HTMLElement): void };
@@ -86,12 +86,13 @@ export function usePillGlass(
         drawMirror(nav, mirror);
         const { LiquidGlass } = await import("@ybouane/liquidglass");
         if (cancelled) return;
-        const result = (await LiquidGlass.init({
-          root: nav,
-          glassElements: pills,
-        })) as unknown as Instance;
+        const result = (await initGlass(
+          () => LiquidGlass.init({ root: nav, glassElements: pills }),
+          () => cancelled,
+        )) as unknown as Instance | null;
+        if (!result) return;
         if (cancelled) {
-          result.destroy();
+          destroyGlass(result);
           return;
         }
         created = result;
@@ -110,7 +111,7 @@ export function usePillGlass(
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
       window.clearTimeout(retry);
-      created?.destroy();
+      destroyGlass(created);
       setInstance(null);
       setStatus("pending");
     };

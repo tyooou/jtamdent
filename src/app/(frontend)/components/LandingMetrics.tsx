@@ -5,9 +5,11 @@ import { motion, useReducedMotion } from "framer-motion";
 import CountUp from "./CountUp";
 import { useMetrics } from "../hooks/useMetrics";
 
-// Each metric fades in STAGGER ms after the one above it, and its number counts up as it appears.
-const STAGGER = 220; // ms
-const FADE = 0.7; // s
+// Each metric fades in STAGGER ms after the one above it, sliding SLIDE px in from the left, and
+// its number counts up as it appears. The landing headline (Slogan) uses the same reveal, from
+// the right.
+export const REVEAL = { stagger: 220, fade: 0.7, slide: 16, ease: [0.22, 1, 0.36, 1] } as const;
+const { stagger: STAGGER, fade: FADE } = REVEAL;
 const COUNT = 1600; // ms
 
 /**
@@ -27,8 +29,8 @@ export default function LandingMetrics({ play }: { play: boolean }) {
           key={metric.id}
           className="landing-metric"
           initial={false}
-          animate={play || reduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: -16 }}
-          transition={reduceMotion ? { duration: 0 } : { duration: FADE, delay: (i * STAGGER) / 1000, ease: [0.22, 1, 0.36, 1] }}
+          animate={play || reduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: -REVEAL.slide }}
+          transition={reduceMotion ? { duration: 0 } : { duration: FADE, delay: (i * STAGGER) / 1000, ease: REVEAL.ease }}
         >
           <dt className="landing-metric-label">{metric.title}</dt>
           <dd className="landing-metric-number">

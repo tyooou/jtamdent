@@ -207,7 +207,7 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
         className="absolute left-4 right-4 bottom-4 md:left-12 md:right-12 md:bottom-12 text-white pr-10 md:pr-0"
       >
         <div className="max-w-4xl">
-          <Slogan />
+          <Slogan play={isActive && isVideoReady && !showLoadingOverlay} />
         </div>
       </motion.div>
       {/* The metrics, stacked over the right of the video (vertically centred, clear of the

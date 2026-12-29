@@ -81,8 +81,8 @@ describe("GROQ queries", () => {
   it("testimonials: display order, only those with a quote, photo optional", async () => {
     const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.testimonialsQuery, { limit: 20 });
     expect(docs).toEqual([
-      { id: "testimonial-a", name: "Dr Ava Chen", role: "Principal Dentist", linkedin: "https://www.linkedin.com/in/ava-chen", quote: "The photos transformed our website.", photoUrl: "https://cdn.sanity.io/images/test/production/avatar-a-400x400.jpg" },
-      { id: "testimonial-b", name: "Dr Ben Lee", role: null, linkedin: null, quote: "Easy to work with.", photoUrl: null },
+      { id: "testimonial-a", name: "Dr Ava Chen", role: "Principal Dentist", linkedin: "https://www.linkedin.com/in/ava-chen", quote: "The photos transformed our website.", photoUrl: "https://cdn.sanity.io/images/test/production/avatar-a-400x400.jpg", imageUrl: "https://cdn.sanity.io/images/test/production/service-1600x2000.jpg", imageFocus: { x: 0.4, y: 0.2 } },
+      { id: "testimonial-b", name: "Dr Ben Lee", role: null, linkedin: null, quote: "Easy to work with.", photoUrl: null, imageUrl: null, imageFocus: null },
     ]);
   });
 

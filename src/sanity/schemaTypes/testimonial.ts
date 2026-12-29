@@ -33,6 +33,13 @@ export const testimonial = defineType({
       options: { hotspot: true },
     }),
     defineField({
+      name: "image",
+      title: "Background photo",
+      type: "image",
+      description: "Optional. Fills the card behind the quote, e.g. a photo from the shoot. Cropped to fit, so set the hotspot.",
+      options: { hotspot: true },
+    }),
+    defineField({
       name: "quote",
       title: "Testimonial",
       type: "text",

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { useReducedMotion } from "framer-motion";
+import { useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import { sanityImageUrl } from "@/lib/sanityImage";
 import { refreshGlass } from "../hooks/useLiquidGlass";
 
@@ -13,6 +13,8 @@ type Testimonial = {
   linkedin: string | null;
   quote: string;
   photoUrl: string | null;
+  imageUrl: string | null;
+  imageFocus: { x: number; y: number } | null;
 };
 
 // Moves on by one card every ADVANCE_MS, sliding for SLIDE_MS, and pauses while the visitor is
@@ -23,11 +25,13 @@ const ADVANCE_MS = 6000;
 const SLIDE_MS = 900;
 const GAP = 24; // px between cards
 
-const perViewFor = (width: number) => (width < 768 ? 1 : width < 1100 ? 2 : 3);
+// Large photo cards: one at a time on phones, two side by side from md.
+const perViewFor = (width: number) => (width < 768 ? 1 : 2);
 
 /**
  * Testimonials from Sanity (`testimonial` documents): a slowly advancing, looping carousel of
- * cards with a soft gradient shadow, and arrows and dots underneath. Renders nothing until there
+ * photo cards, each with the quote on one frosted glass panel and the person below it on another,
+ * and arrows and dots underneath. Renders nothing until there
  * is at least one testimonial. The navbar's "Testimonials" link scrolls to its id.
  */
 export default function TestimonialsSection() {
@@ -150,7 +154,8 @@ export default function TestimonialsSection() {
       id="testimonials"
       aria-roledescription="carousel"
       aria-label="Testimonials"
-      className="scroll-mt-16 md:scroll-mt-28 px-4 md:px-10 py-10 md:py-16 max-w-6xl mx-auto text-black"
+      // As wide as the company logo strip (120px in from each side; 40px on phones).
+      className="scroll-mt-16 md:scroll-mt-28 px-10 sm:px-[120px] py-10 md:py-16 text-black"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -166,7 +171,7 @@ export default function TestimonialsSection() {
       </div>
 
       {/* Padding (not margin) so the cards' shadows aren't clipped by overflow-hidden. */}
-      <div className="overflow-hidden px-3 py-10 -mx-3">
+      <ParallaxViewport className="overflow-hidden px-3 py-10 -mx-3">
         <div
           className="flex"
           aria-live={paused || reduceMotion ? "polite" : "off"}
@@ -194,7 +199,7 @@ export default function TestimonialsSection() {
             );
           })}
         </div>
-      </div>
+      </ParallaxViewport>
 
       {loops && (
         <div className="flex items-center justify-center gap-4">
@@ -222,16 +227,55 @@ export default function TestimonialsSection() {
   );
 }
 
+// How far the background photos drift either way while the carousel crosses the screen, as a share
+// of a card's height. .parallax-media zooms them in enough to cover it.
+const PARALLAX = 5; // %
+
+// The carousel's viewport, which also drives the photos' parallax: its scroll progress goes
+// straight to --parallax-y, so scrolling doesn't re-render. Its own component so useScroll's
+// target is always mounted (the section renders nothing until there are testimonials).
+function ParallaxViewport({ className, children }: { className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    ref.current?.style.setProperty("--parallax-y", `${((v - 0.5) * 2 * PARALLAX).toFixed(2)}%`);
+  });
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
+}
+
 // `copy`: one of the duplicate cards that let the carousel loop, hidden from assistive technology,
 // so its link is taken out of the tab order too.
 function TestimonialCard({ item, copy }: { item: Testimonial; copy: boolean }) {
+  const position = item.imageFocus ? `${item.imageFocus.x * 100}% ${item.imageFocus.y * 100}%` : "50% 50%";
   return (
     <figure className="testimonial-card">
-      <svg className="h-6 w-6 text-zinc-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M9.5 6C6.5 6 4 8.6 4 11.8V18h6v-6H7.1c.1-1.8 1.3-3 2.9-3.2L9.5 6Zm10 0c-3 0-5.5 2.6-5.5 5.8V18h6v-6h-2.9c.1-1.8 1.3-3 2.9-3.2L19.5 6Z" />
-      </svg>
-      <blockquote className="flex-1 text-base md:text-lg leading-relaxed text-zinc-700">{item.quote}</blockquote>
-      <figcaption className="flex items-center gap-3">
+      {/* The background photo (dark grey without one). Decorative: the quote says it all.
+          crossOrigin for an SVG upload, which loads straight from Sanity (see CLAUDE.md). */}
+      {item.imageUrl && (
+        // The parallax drift moves this layer (see ParallaxViewport).
+        <div className="parallax-media absolute inset-0">
+          <Image
+            src={item.imageUrl}
+            alt=""
+            crossOrigin="anonymous"
+            fill
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className="object-cover select-none"
+            style={{ objectPosition: position }}
+          />
+        </div>
+      )}
+      <blockquote className="testimonial-glass testimonial-quote">
+        <svg className="mb-3 h-5 w-5 text-white/60" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M9.5 6C6.5 6 4 8.6 4 11.8V18h6v-6H7.1c.1-1.8 1.3-3 2.9-3.2L9.5 6Zm10 0c-3 0-5.5 2.6-5.5 5.8V18h6v-6h-2.9c.1-1.8 1.3-3 2.9-3.2L19.5 6Z" />
+        </svg>
+        <p className="text-base md:text-lg leading-relaxed">{item.quote}</p>
+      </blockquote>
+      <figcaption className="testimonial-glass testimonial-person">
         {item.photoUrl ? (
           // Through next/image, so a photo is served same-origin and the navbar glass's snapshot
           // of the card includes it. next/image doesn't optimise SVGs, though: an SVG upload is
@@ -247,7 +291,7 @@ function TestimonialCard({ item, copy }: { item: Testimonial; copy: boolean }) {
           />
         ) : (
           <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm font-medium text-zinc-500"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-medium text-white"
             aria-hidden="true"
           >
             {initials(item.name)}
@@ -260,15 +304,15 @@ function TestimonialCard({ item, copy }: { item: Testimonial; copy: boolean }) {
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={copy ? -1 : undefined}
-              className="testimonial-name block text-base font-semibold text-zinc-900 truncate"
+              className="testimonial-name block text-base font-semibold text-white truncate"
             >
               {item.name}
               <span className="sr-only"> on LinkedIn (opens in a new tab)</span>
             </a>
           ) : (
-            <span className="block text-base font-semibold text-zinc-900 truncate">{item.name}</span>
+            <span className="block text-base font-semibold text-white truncate">{item.name}</span>
           )}
-          {item.role && <span className="block text-sm text-zinc-500 truncate">{item.role}</span>}
+          {item.role && <span className="block text-sm text-white/70 truncate">{item.role}</span>}
         </span>
       </figcaption>
     </figure>

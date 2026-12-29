@@ -81,7 +81,7 @@ export function buildDataset() {
     { _id: "company-b", _type: "company", _createdAt: at(1), _updatedAt: at(1), name: "Beta Dental", order: 1, logo: { _type: "image", ...ref(logoB) } },
     { _id: "company-a", _type: "company", _createdAt: at(2), _updatedAt: at(2), name: "Acme Orthodontics", website: "https://acme.example", order: 0, logo: { _type: "image", ...ref(logoA) } },
     { _id: "testimonial-b", _type: "testimonial", _createdAt: at(1), _updatedAt: at(1), name: "Dr Ben Lee", quote: "Easy to work with.", order: 1 },
-    { _id: "testimonial-a", _type: "testimonial", _createdAt: at(2), _updatedAt: at(2), name: "Dr Ava Chen", role: "Principal Dentist", linkedin: "https://www.linkedin.com/in/ava-chen", quote: "The photos transformed our website.", order: 0, photo: { _type: "image", ...ref(avatarA) } },
+    { _id: "testimonial-a", _type: "testimonial", _createdAt: at(2), _updatedAt: at(2), name: "Dr Ava Chen", role: "Principal Dentist", linkedin: "https://www.linkedin.com/in/ava-chen", quote: "The photos transformed our website.", order: 0, photo: { _type: "image", ...ref(avatarA) }, image: { _type: "image", ...ref(serviceImage), hotspot: { _type: "sanity.imageHotspot", x: 0.4, y: 0.2, width: 0.5, height: 0.5 } } },
     // No quote yet: must not reach the carousel.
     { _id: "testimonial-empty", _type: "testimonial", _createdAt: at(3), _updatedAt: at(3), name: "Draft person", order: 2 },
     // Unpublished edits are never served.
