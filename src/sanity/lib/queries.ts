@@ -88,6 +88,16 @@ export const servicesQuery = `*[_type == "service" && defined(title) && defined(
   "caption": coalesce(image.caption, null)
 }`;
 
+export const teamQuery = `*[_type == "teamMember" && defined(name) && defined(photo.asset)] | order(order asc, name asc) [0...$limit] {
+  "id": _id,
+  name,
+  "role": coalesce(role, null),
+  "bio": coalesce(bio, null),
+  "linkedin": coalesce(linkedin, null),
+  "photoUrl": photo.asset->url,
+  "focus": photo.hotspot{x, y}
+}`;
+
 export const companiesQuery = `*[_type == "company" && defined(logo.asset)] | order(order asc, name asc) [0...$limit] {
   "id": _id,
   name,

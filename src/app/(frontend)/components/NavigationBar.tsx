@@ -69,10 +69,12 @@ function logoOverDark(logo: HTMLElement | null): "hero" | "section" | null {
   const hero = document.querySelector("[data-landing-hero]");
   // Off the home page the hero is display: none, so its bottom is 0.
   if (hero && hero.getBoundingClientRect().bottom > middle) return "hero";
-  const overSection = [...document.querySelectorAll("[data-nav-dark]")].some((el) => {
-    const r = el.getBoundingClientRect();
-    return r.top <= middle && r.bottom > middle;
-  });
+  const overSection = [...document.querySelectorAll("[data-nav-dark]")].some(
+    (el) => {
+      const r = el.getBoundingClientRect();
+      return r.top <= middle && r.bottom > middle;
+    },
+  );
   return overSection ? "section" : null;
 }
 
@@ -102,7 +104,9 @@ export default function NavigationBar() {
   const [compactWidth, setCompactWidth] = useState(0);
   const [nearHero, setNearHero] = useState(true);
   // The logo stays white over the landing video, also once the bar is compact.
-  const [logoOnDark, setLogoOnDark] = useState<"hero" | "section" | null>("hero");
+  const [logoOnDark, setLogoOnDark] = useState<"hero" | "section" | null>(
+    "hero",
+  );
 
   const navRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
@@ -222,13 +226,6 @@ export default function NavigationBar() {
     };
   }, [mobileMenuOpen]);
 
-  // Publish the compact bar's width, so the company logo strip can line up with it.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isMobile) root.style.setProperty("--nav-compact-width", `calc(100% - ${MOBILE_INSET * 2}px)`);
-    else if (compactWidth) root.style.setProperty("--nav-compact-width", `${compactWidth}px`);
-  }, [isMobile, compactWidth]);
-
   const topHeight = isMobile || isSmallHeight ? TOP_HEIGHT_SHORT : TOP_HEIGHT;
   const height = compact
     ? isMobile
@@ -273,7 +270,9 @@ export default function NavigationBar() {
 
   return (
     <>
-      <div className="site-navbar-wrapper h-16 lg:h-28" aria-hidden="true" />
+      {/* Keeps other pages' content clear of the fixed bar. The home page starts with the landing
+          video, which the bar sits over, so it doesn't need one. */}
+      {!isHome && <div className="site-navbar-wrapper h-16 lg:h-28" aria-hidden="true" />}
       {/* The landing video behind the compact bar, for its glass (paintBarMirror). It has to be a
           child of the page's root, like the bar; never shown itself. */}
       {isHome && (

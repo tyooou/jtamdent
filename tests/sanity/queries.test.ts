@@ -95,6 +95,15 @@ describe("GROQ queries", () => {
     ]);
   });
 
+  it("team: display order, only those with a photo, nulls for missing fields", async () => {
+    const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.teamQuery, { limit: 6 });
+    const photoUrl = "https://cdn.sanity.io/images/test/production/team-800x1000.jpg";
+    expect(docs).toEqual([
+      { id: "team-a", name: "Jaidyn Tam", role: "Photographer", bio: "Dental student and photographer.", linkedin: "https://www.linkedin.com/in/jaidyntam/", photoUrl, focus: { x: 0.5, y: 0.25 } },
+      { id: "team-b", name: "Ayaan Ahmad", role: null, bio: null, linkedin: null, photoUrl, focus: null },
+    ]);
+  });
+
   it("metrics: sorted by display order, isPlused defaults to true", async () => {
     const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.metricsQuery, { limit: 10 });
     expect(docs.map((d) => [d.title, d.number, d.isPlused, d.order])).toEqual([

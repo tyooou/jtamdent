@@ -154,7 +154,10 @@ export default function RecentWorksSection() {
 
   return (
     // -mx-10 cancels the page Section's padding, so the strip runs to the edges of the screen.
-    <div className="-mx-10 flex flex-col py-4 md:py-6 lg:py-10 overflow-hidden">
+    // Tight to its neighbours: no padding of its own at the top (the page Section's 40px is
+    // enough under the landing video), and -mb-8 takes back most of the Section's 40px below, so
+    // the company logos follow closely.
+    <div className="-mx-10 -mb-8 flex flex-col overflow-hidden">
       {/* Lined up with the current card's edges: a small slogan and the jtd mark on the left, the
           heading and main slogan on the right. Stacked on phones. */}
       <div className="flex flex-col-reverse gap-6 sm:flex-row sm:items-start sm:justify-between sm:gap-10 px-10 sm:px-[120px] mb-6 md:mb-10">
@@ -194,7 +197,7 @@ export default function RecentWorksSection() {
         </div>
       </div>
 
-      <div ref={containerRef} className="relative w-full overflow-hidden py-6 md:py-8">
+      <div ref={containerRef} className="relative w-full overflow-hidden pt-6 md:pt-8 pb-4">
         <motion.div
           className="flex select-none"
           style={{ gap: GAP }}

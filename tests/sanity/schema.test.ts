@@ -24,7 +24,7 @@ describe("Sanity schema", () => {
 
   it("defines the expected document types", () => {
     expect(schemaTypes.map((t) => t.name).sort()).toEqual(
-      ["about", "company", "landingVideo", "metric", "photo", "profile", "recentWork", "service", "subscriber", "testimonial", "unsubscribe", "video"].sort(),
+      ["about", "company", "landingVideo", "metric", "photo", "profile", "recentWork", "service", "subscriber", "teamMember", "testimonial", "unsubscribe", "video"].sort(),
     );
     schemaTypes.forEach((t) => expect(t.type).toBe("document"));
   });

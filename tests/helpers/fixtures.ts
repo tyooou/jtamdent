@@ -32,6 +32,7 @@ export function buildDataset() {
   const logoB = imageAsset("logo-b", 300, 300);
   const avatarA = imageAsset("avatar-a", 400, 400);
   const serviceImage = imageAsset("service", 1600, 2000);
+  const teamPhoto = imageAsset("team", 800, 1000);
 
   const photos = photoAssets.map((asset, i) => ({
     _id: `photo-${i + 1}`,
@@ -54,6 +55,7 @@ export function buildDataset() {
     logoB,
     avatarA,
     serviceImage,
+    teamPhoto,
     ...photos,
     // Uploaded without an image yet: must not reach the gallery.
     { _id: "photo-no-image", _type: "photo", _createdAt: at(28), _updatedAt: at(28), title: "Missing image", category: "commercial" },
@@ -87,6 +89,9 @@ export function buildDataset() {
     { _id: "service-b", _type: "service", _createdAt: at(1), _updatedAt: at(1), title: "Videography", order: 1, image: { _type: "image", ...ref(serviceImage) } },
     { _id: "service-a", _type: "service", _createdAt: at(2), _updatedAt: at(2), title: "Clinical photography", description: "Cases documented chairside.", order: 0, image: { _type: "image", ...ref(serviceImage), caption: "Dr Ava Chen, Smile Co.", hotspot: { _type: "sanity.imageHotspot", x: 0.3, y: 0.6, width: 0.5, height: 0.5 } } },
     // No photo yet: must not reach the section.
+    { _id: "team-b", _type: "teamMember", _createdAt: at(1), _updatedAt: at(1), name: "Ayaan Ahmad", order: 1, photo: { _type: "image", ...ref(teamPhoto) } },
+    { _id: "team-a", _type: "teamMember", _createdAt: at(2), _updatedAt: at(2), name: "Jaidyn Tam", role: "Photographer", bio: "Dental student and photographer.", linkedin: "https://www.linkedin.com/in/jaidyntam/", order: 0, photo: { _type: "image", ...ref(teamPhoto), hotspot: { _type: "sanity.imageHotspot", x: 0.5, y: 0.25, width: 0.4, height: 0.4 } } },
+    { _id: "team-no-photo", _type: "teamMember", _createdAt: at(3), _updatedAt: at(3), name: "No photo yet", order: 2 },
     { _id: "service-no-image", _type: "service", _createdAt: at(3), _updatedAt: at(3), title: "Coming soon", order: 2 },
     // Unpublished edits are never served.
     { _id: "drafts.service-a", _type: "service", _createdAt: at(4), _updatedAt: at(4), title: "Draft edit", order: 0, image: { _type: "image", ...ref(serviceImage) } },

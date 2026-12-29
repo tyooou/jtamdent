@@ -84,6 +84,7 @@ test.describe("content API", () => {
     "/api/companies?limit=50",
     "/api/testimonials?limit=20",
     "/api/services?limit=12",
+    "/api/team?limit=6",
     "/api/recent-works?limit=10",
     "/api/photos?limit=5",
     "/api/videos?limit=5",

@@ -352,10 +352,9 @@ body.landing-loading .site-navbar {
 /* Company logo strip (CompanyCarousel.tsx). */
 @layer components {
   .company-strip {
-    /* As wide as the compact navbar (NavigationBar sets --nav-compact-width), so logos enter and
-       leave in line with the bar's ends. */
-    width: var(--nav-compact-width, calc(100% - 24px));
-    max-width: calc(100% - 24px);
+    /* As wide as the Recent Work header below it (120px in from each side; 40px on phones), so
+       logos enter and leave in line with its text. */
+    width: calc(100% - 80px);
     margin-inline: auto;
     overflow: hidden;
     padding-block: 8px;
@@ -410,6 +409,11 @@ body.landing-loading .site-navbar {
     max-width: 220px;
     object-fit: contain;
     user-select: none;
+  }
+  @media (min-width: 640px) {
+    .company-strip {
+      width: calc(100% - 240px);
+    }
   }
   @keyframes company-scroll {
     to {
@@ -647,7 +651,29 @@ body.landing-loading .site-navbar {
     }
   }
 
-  /* A name linking to the person's LinkedIn. */
+  /* A team member's card (TeamSection.tsx): the testimonial cards' white, with the photo on top. */
+  .team-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 6px 24px rgb(0 0 0 / 0.06);
+  }
+  .team-card-photo {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #f4f4f5;
+  }
+  @supports (corner-shape: squircle) {
+    .team-card {
+      corner-shape: squircle;
+      border-radius: 30px;
+    }
+  }
+
+  /* A name linking to the person's LinkedIn (testimonials and team cards). */
   .testimonial-name {
     text-decoration-line: underline;
     text-decoration-color: transparent;

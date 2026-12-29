@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { linkedinValidation } from "./linkedin";
 
 export const testimonial = defineType({
   name: "testimonial",
@@ -22,16 +23,7 @@ export const testimonial = defineType({
       title: "LinkedIn",
       type: "url",
       description: "Optional. A link to their LinkedIn profile, e.g. https://www.linkedin.com/in/jane-smith. Their name becomes clickable.",
-      validation: (rule) =>
-        rule.uri({ scheme: ["https"] }).custom((value) => {
-          if (!value) return true;
-          try {
-            const host = new URL(value).hostname;
-            return host === "linkedin.com" || host.endsWith(".linkedin.com") || "Must be a linkedin.com link";
-          } catch {
-            return "Must be a full link starting with https://";
-          }
-        }),
+      validation: linkedinValidation,
     }),
     defineField({
       name: "photo",

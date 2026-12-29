@@ -28,6 +28,7 @@ import MetricSection from "@/app/(frontend)/components/MetricSection";
 import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
 import TestimonialsSection from "@/app/(frontend)/components/TestimonialsSection";
 import ServicesSection from "@/app/(frontend)/components/ServicesSection";
+import TeamSection from "@/app/(frontend)/components/TeamSection";
 import GlassImage from "@/app/(frontend)/components/GlassImage";
 import GlassTextReveal from "@/app/(frontend)/components/GlassTextReveal";
 import PhotoGrid from "@/app/(frontend)/photography/components/PhotoGrid";
@@ -175,6 +176,24 @@ describe("ServicesSection", () => {
     const { container } = render(<ServicesSection />);
     await waitFor(() => expect(routes.calls).toContain("/api/services?limit=12"));
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("TeamSection", () => {
+  it("shows a card per team member in display order, the name linking to LinkedIn when set", async () => {
+    render(<TeamSection />);
+    const headings = await screen.findAllByRole("heading", { level: 3 });
+    expect(headings.map((h) => h.textContent)).toEqual(["Jaidyn Tam on LinkedIn (opens in a new tab)", "Ayaan Ahmad"]);
+    expect(screen.getByRole("link", { name: /^Jaidyn Tam\s*on LinkedIn/ })).toHaveAttribute("href", "https://www.linkedin.com/in/jaidyntam/");
+    expect(screen.getByText("Photographer")).toBeInTheDocument();
+    expect(screen.getByText("Dental student and photographer.")).toBeInTheDocument();
+    expect(screen.getByAltText("Jaidyn Tam")).toHaveStyle({ objectPosition: "50% 25%" });
+  });
+
+  it("falls back to the single About section when there's no team yet", async () => {
+    sanity.reset([]);
+    render(<TeamSection />);
+    expect(await screen.findByRole("heading", { name: "Hey, I'm Jaidyn." })).toBeInTheDocument();
   });
 });
 

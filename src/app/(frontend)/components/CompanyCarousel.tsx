@@ -67,7 +67,7 @@ export default function CompanyCarousel() {
   if (companies.length === 0) return null;
 
   return (
-    <section aria-label="Companies I've worked with" className="company-strip my-6 md:my-10" ref={stripRef}>
+    <section aria-label="Companies I've worked with" className="company-strip my-2 md:my-4" ref={stripRef}>
       <div className="company-track" style={{ ["--company-duration" as string]: `${duration}s` }}>
         {/* Two halves of `repeat` sets each. Only the first set is read by screen readers and
             reachable by keyboard; the rest are visual copies for the loop. */}

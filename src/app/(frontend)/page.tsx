@@ -5,7 +5,7 @@ import Footer from "./components/Footer";
 import Section from "./components/Section";
 import MetricSection from "./components/MetricSection";
 import RecentWorksSection from "./components/RecentWorksSection";
-import AboutSection from "./components/AboutSection";
+import TeamSection from "./components/TeamSection";
 import CompanyCarousel from "./components/CompanyCarousel";
 import TestimonialsSection from "./components/TestimonialsSection";
 import ServicesSection from "./components/ServicesSection";
@@ -27,17 +27,17 @@ export default function Home() {
     <div>
       <NavigationBar />
       <Section>
-        <div id="about" className="scroll-mt-16 md:scroll-mt-28">
-          <AboutSection />
-        </div>
+        <RecentWorksSection />
       </Section>
       <CompanyCarousel />
       <TestimonialsSection />
       <ServicesSection />
-      <Section>
-        <RecentWorksSection />
-      </Section>
       <MetricSection />
+      <Section>
+        <div id="about" className="scroll-mt-16 md:scroll-mt-28">
+          <TeamSection />
+        </div>
+      </Section>
       <Section>
         <InstagramSection />
       </Section>
