@@ -72,8 +72,19 @@ export const testimonialsQuery = `*[_type == "testimonial" && defined(quote)] | 
   "id": _id,
   name,
   "role": coalesce(role, null),
+  "linkedin": coalesce(linkedin, null),
   quote,
   "photoUrl": photo.asset->url
+}`;
+
+export const servicesQuery = `*[_type == "service" && defined(title) && defined(image.asset)] | order(order asc, title asc) [0...$limit] {
+  "id": _id,
+  title,
+  "description": coalesce(description, null),
+  "url": image.asset->url,
+  "width": image.asset->metadata.dimensions.width,
+  "height": image.asset->metadata.dimensions.height,
+  "focus": image.hotspot{x, y}
 }`;
 
 export const companiesQuery = `*[_type == "company" && defined(logo.asset)] | order(order asc, name asc) [0...$limit] {

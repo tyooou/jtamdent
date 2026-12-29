@@ -19,7 +19,9 @@ import { paintLandingVideo } from "../lib/landingMirror";
 
 // The bar turns into glass past this scroll offset, and back below it.
 const SCROLL_THRESHOLD = 40;
-const MOBILE_BREAKPOINT = 768;
+// Below this the buttons don't fit in the bar (about 910px with six), so it shows the menu button. Matches
+// Tailwind's `lg`, which the classes below use.
+const MOBILE_BREAKPOINT = 1024;
 
 // Sizes for the two states, in px. The top-of-page heights are the ones the bar always had.
 const TOP_HEIGHT = 112;
@@ -56,13 +58,22 @@ const paintBarMirror = (canvas: HTMLCanvasElement, capture?: GlassCapture) =>
 // Past this much scroll beyond one viewport the hero is out of sight.
 const HERO_MARGIN = 100;
 
-/** Whether the logo's middle is still over the landing video (LandingVideo's data-landing-hero). */
-function logoOverHero(logo: HTMLElement | null): boolean {
-  const hero = document.querySelector("[data-landing-hero]");
-  if (!logo || !hero) return false;
+/**
+ * What dark thing, if any, the logo's middle is over, so it should be white: the landing video
+ * (LandingVideo's data-landing-hero) or a section marked data-nav-dark (the black Services block).
+ */
+function logoOverDark(logo: HTMLElement | null): "hero" | "section" | null {
+  if (!logo) return null;
   const l = logo.getBoundingClientRect();
+  const middle = l.top + l.height / 2;
+  const hero = document.querySelector("[data-landing-hero]");
   // Off the home page the hero is display: none, so its bottom is 0.
-  return hero.getBoundingClientRect().bottom > l.top + l.height / 2;
+  if (hero && hero.getBoundingClientRect().bottom > middle) return "hero";
+  const overSection = [...document.querySelectorAll("[data-nav-dark]")].some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top <= middle && r.bottom > middle;
+  });
+  return overSection ? "section" : null;
 }
 
 // `primary` renders the item as a black pill (the call to action).
@@ -72,6 +83,7 @@ type NavItem = { primary?: boolean } & (
 const NAV_ITEMS: NavItem[] = [
   { label: "About", section: "about" },
   { label: "Testimonials", section: "testimonials" },
+  { label: "Services", section: "services" },
   { label: "Photography", href: "/photography" },
   { label: "Videography", href: "/videography" },
   { label: "Talk to Us", section: "contact", primary: true },
@@ -90,7 +102,7 @@ export default function NavigationBar() {
   const [compactWidth, setCompactWidth] = useState(0);
   const [nearHero, setNearHero] = useState(true);
   // The logo stays white over the landing video, also once the bar is compact.
-  const [logoOnHero, setLogoOnHero] = useState(true);
+  const [logoOnDark, setLogoOnDark] = useState<"hero" | "section" | null>("hero");
 
   const navRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
@@ -166,7 +178,7 @@ export default function NavigationBar() {
       if (window.innerWidth >= MOBILE_BREAKPOINT) setMobileMenuOpen(false);
       setScrolled(window.scrollY >= SCROLL_THRESHOLD);
       setNearHero(window.scrollY < window.innerHeight + HERO_MARGIN);
-      setLogoOnHero(logoOverHero(logoRef.current));
+      setLogoOnDark(logoOverDark(logoRef.current));
       measure();
     };
     handleResize();
@@ -183,7 +195,7 @@ export default function NavigationBar() {
         frame = 0;
         setScrolled(window.scrollY >= SCROLL_THRESHOLD);
         setNearHero(window.scrollY < window.innerHeight + HERO_MARGIN);
-        setLogoOnHero(logoOverHero(logoRef.current));
+        setLogoOnDark(logoOverDark(logoRef.current));
       });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -261,7 +273,7 @@ export default function NavigationBar() {
 
   return (
     <>
-      <div className="site-navbar-wrapper h-16 md:h-28" aria-hidden="true" />
+      <div className="site-navbar-wrapper h-16 lg:h-28" aria-hidden="true" />
       {/* The landing video behind the compact bar, for its glass (paintBarMirror). It has to be a
           child of the page's root, like the bar; never shown itself. */}
       {isHome && (
@@ -279,11 +291,15 @@ export default function NavigationBar() {
             ? isMobile
               ? "pl-[18px] pr-1.5"
               : "pl-[22px] pr-2"
-            : "px-4 md:px-12"
+            : "px-4 lg:px-12"
         }`}
         data-compact={compact || undefined}
         data-glass={glass}
-        data-logo-light={(isHome && logoOnHero) || undefined}
+        data-logo-light={(isHome && logoOnDark !== null) || undefined}
+        // Over a dark section the compact bar gets a dark veil. Its glass can't show that section
+        // reliably: the glass photographs it with its pinned (sticky) content where it would be
+        // unpinned, so the wrong part of it passes behind the bar.
+        data-over-dark={(isHome && logoOnDark === "section") || undefined}
         data-pill-glass={isHome ? pillGlass : undefined}
         style={{
           width,
@@ -308,15 +324,15 @@ export default function NavigationBar() {
             item,
             // Written out in full so Tailwind's class scanner sees each class.
             item.primary
-              ? "nav-pill hidden md:inline-flex ml-16"
-              : "nav-pill hidden md:inline-flex",
+              ? "nav-pill hidden lg:inline-flex ml-16"
+              : "nav-pill hidden lg:inline-flex",
             item.label,
           ),
         )}
 
         <button
           type="button"
-          className="nav-pill nav-burger md:hidden"
+          className="nav-pill nav-burger lg:hidden"
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileMenuOpen}
@@ -333,7 +349,7 @@ export default function NavigationBar() {
             <motion.div
               key="mobile-menu"
               id="mobile-menu"
-              className={`nav-menu md:hidden ${compact ? "inset-x-0" : "inset-x-3"}`}
+              className={`nav-menu lg:hidden ${compact ? "inset-x-0" : "inset-x-3"}`}
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}

@@ -8,6 +8,7 @@ import RecentWorksSection from "./components/RecentWorksSection";
 import AboutSection from "./components/AboutSection";
 import CompanyCarousel from "./components/CompanyCarousel";
 import TestimonialsSection from "./components/TestimonialsSection";
+import ServicesSection from "./components/ServicesSection";
 import InstagramSection from "./components/InstagramSection";
 import { useEffect } from "react";
 import { scrollToSection } from "./lib/dom";
@@ -32,6 +33,7 @@ export default function Home() {
       </Section>
       <CompanyCarousel />
       <TestimonialsSection />
+      <ServicesSection />
       <Section>
         <RecentWorksSection />
       </Section>

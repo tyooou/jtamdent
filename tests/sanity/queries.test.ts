@@ -81,8 +81,17 @@ describe("GROQ queries", () => {
   it("testimonials: display order, only those with a quote, photo optional", async () => {
     const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.testimonialsQuery, { limit: 20 });
     expect(docs).toEqual([
-      { id: "testimonial-a", name: "Dr Ava Chen", role: "Principal Dentist", quote: "The photos transformed our website.", photoUrl: "https://cdn.sanity.io/images/test/production/avatar-a-400x400.jpg" },
-      { id: "testimonial-b", name: "Dr Ben Lee", role: null, quote: "Easy to work with.", photoUrl: null },
+      { id: "testimonial-a", name: "Dr Ava Chen", role: "Principal Dentist", linkedin: "https://www.linkedin.com/in/ava-chen", quote: "The photos transformed our website.", photoUrl: "https://cdn.sanity.io/images/test/production/avatar-a-400x400.jpg" },
+      { id: "testimonial-b", name: "Dr Ben Lee", role: null, linkedin: null, quote: "Easy to work with.", photoUrl: null },
+    ]);
+  });
+
+  it("services: display order, only those with a photo, hotspot when set", async () => {
+    const docs = await sanity.client.fetch<Record<string, unknown>[]>(q.servicesQuery, { limit: 12 });
+    const url = "https://cdn.sanity.io/images/test/production/service-1600x2000.jpg";
+    expect(docs).toEqual([
+      { id: "service-a", title: "Clinical photography", description: "Cases documented chairside.", url, width: 1600, height: 2000, focus: { x: 0.3, y: 0.6 } },
+      { id: "service-b", title: "Videography", description: null, url, width: 1600, height: 2000, focus: null },
     ]);
   });
 

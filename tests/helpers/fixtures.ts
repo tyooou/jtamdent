@@ -31,6 +31,7 @@ export function buildDataset() {
   const logoA = imageAsset("logo-a", 400, 100);
   const logoB = imageAsset("logo-b", 300, 300);
   const avatarA = imageAsset("avatar-a", 400, 400);
+  const serviceImage = imageAsset("service", 1600, 2000);
 
   const photos = photoAssets.map((asset, i) => ({
     _id: `photo-${i + 1}`,
@@ -52,6 +53,7 @@ export function buildDataset() {
     logoA,
     logoB,
     avatarA,
+    serviceImage,
     ...photos,
     // Uploaded without an image yet: must not reach the gallery.
     { _id: "photo-no-image", _type: "photo", _createdAt: at(28), _updatedAt: at(28), title: "Missing image", category: "commercial" },
@@ -77,11 +79,17 @@ export function buildDataset() {
     { _id: "company-b", _type: "company", _createdAt: at(1), _updatedAt: at(1), name: "Beta Dental", order: 1, logo: { _type: "image", ...ref(logoB) } },
     { _id: "company-a", _type: "company", _createdAt: at(2), _updatedAt: at(2), name: "Acme Orthodontics", website: "https://acme.example", order: 0, logo: { _type: "image", ...ref(logoA) } },
     { _id: "testimonial-b", _type: "testimonial", _createdAt: at(1), _updatedAt: at(1), name: "Dr Ben Lee", quote: "Easy to work with.", order: 1 },
-    { _id: "testimonial-a", _type: "testimonial", _createdAt: at(2), _updatedAt: at(2), name: "Dr Ava Chen", role: "Principal Dentist", quote: "The photos transformed our website.", order: 0, photo: { _type: "image", ...ref(avatarA) } },
+    { _id: "testimonial-a", _type: "testimonial", _createdAt: at(2), _updatedAt: at(2), name: "Dr Ava Chen", role: "Principal Dentist", linkedin: "https://www.linkedin.com/in/ava-chen", quote: "The photos transformed our website.", order: 0, photo: { _type: "image", ...ref(avatarA) } },
     // No quote yet: must not reach the carousel.
     { _id: "testimonial-empty", _type: "testimonial", _createdAt: at(3), _updatedAt: at(3), name: "Draft person", order: 2 },
     // Unpublished edits are never served.
     { _id: "drafts.testimonial-a", _type: "testimonial", _createdAt: at(4), _updatedAt: at(4), name: "Draft edit", quote: "Unpublished", order: 0 },
+    { _id: "service-b", _type: "service", _createdAt: at(1), _updatedAt: at(1), title: "Videography", order: 1, image: { _type: "image", ...ref(serviceImage) } },
+    { _id: "service-a", _type: "service", _createdAt: at(2), _updatedAt: at(2), title: "Clinical photography", description: "Cases documented chairside.", order: 0, image: { _type: "image", ...ref(serviceImage), hotspot: { _type: "sanity.imageHotspot", x: 0.3, y: 0.6, width: 0.5, height: 0.5 } } },
+    // No photo yet: must not reach the section.
+    { _id: "service-no-image", _type: "service", _createdAt: at(3), _updatedAt: at(3), title: "Coming soon", order: 2 },
+    // Unpublished edits are never served.
+    { _id: "drafts.service-a", _type: "service", _createdAt: at(4), _updatedAt: at(4), title: "Draft edit", order: 0, image: { _type: "image", ...ref(serviceImage) } },
     // No logo uploaded yet: must not reach the carousel.
     { _id: "company-no-logo", _type: "company", _createdAt: at(3), _updatedAt: at(3), name: "No logo", order: 2 },
 

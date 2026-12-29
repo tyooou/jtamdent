@@ -27,6 +27,7 @@ import LandingVideo from "@/app/(frontend)/components/LandingVideo";
 import MetricSection from "@/app/(frontend)/components/MetricSection";
 import RecentWorksSection from "@/app/(frontend)/components/RecentWorksSection";
 import TestimonialsSection from "@/app/(frontend)/components/TestimonialsSection";
+import ServicesSection from "@/app/(frontend)/components/ServicesSection";
 import PhotoGrid from "@/app/(frontend)/photography/components/PhotoGrid";
 import VideoGrid from "@/app/(frontend)/videography/components/VideoGrid";
 import { filterByCategory } from "@/app/(frontend)/hooks/usePagedMedia";
@@ -106,6 +107,15 @@ describe("TestimonialsSection", () => {
     expect(screen.getAllByText("BL")[0]).toBeInTheDocument();
   });
 
+  it("links a name to the person's LinkedIn when there is one", async () => {
+    render(<TestimonialsSection />);
+    const link = await screen.findByRole("link", { name: /^Dr Ava Chen\s*on LinkedIn \(opens in a new tab\)$/ });
+    expect(link).toHaveAttribute("href", "https://www.linkedin.com/in/ava-chen");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.queryByRole("link", { name: /Dr Ben Lee/ })).toBeNull();
+  });
+
   it("cycles with the arrows and dots when there are more cards than fit", async () => {
     const width = window.innerWidth;
     window.innerWidth = 375; // one card per view
@@ -124,6 +134,41 @@ describe("TestimonialsSection", () => {
     sanity.reset([]);
     const { container } = render(<TestimonialsSection />);
     await waitFor(() => expect(routes.calls).toContain("/api/testimonials?limit=20"));
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("ServicesSection", () => {
+  it("lists every service as a card, the first one open, with a photo for each", async () => {
+    render(<ServicesSection />);
+    expect(await screen.findByRole("heading", { name: "Clinical photography" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Videography" })).toBeInTheDocument();
+    expect(screen.getByText("Cases documented chairside.")).toBeInTheDocument();
+    const cards = screen.getAllByRole("button", { expanded: true }).concat(screen.getAllByRole("button", { expanded: false }));
+    expect(cards.map((card) => card.textContent)).toEqual(["01Clinical photography", "02Videography"]);
+    const photos = document.querySelectorAll<HTMLImageElement>("#services img");
+    expect(photos).toHaveLength(2);
+    expect(photos[0]).toHaveStyle({ objectPosition: "30% 60%" });
+    expect(photos[0].closest(".service-photo")).toHaveClass("is-active");
+  });
+
+  it("opens a card and shows its photo on hover, and keeps it open when the pointer leaves", async () => {
+    render(<ServicesSection />);
+    const second = (await screen.findByRole("heading", { name: "Videography" })).closest("button")!;
+    const photos = document.querySelectorAll<HTMLImageElement>("#services img");
+    fireEvent.mouseOver(second.closest("li")!);
+    expect(second).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("heading", { name: "Clinical photography" }).closest("button")).toHaveAttribute("aria-expanded", "false");
+    expect(photos[1].closest(".service-photo")).toHaveClass("is-active");
+    expect(photos[0].closest(".service-photo")).not.toHaveClass("is-active");
+    fireEvent.mouseOut(second.closest("li")!);
+    expect(second).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("renders nothing without services", async () => {
+    sanity.reset([]);
+    const { container } = render(<ServicesSection />);
+    await waitFor(() => expect(routes.calls).toContain("/api/services?limit=12"));
     expect(container).toBeEmptyDOMElement();
   });
 });

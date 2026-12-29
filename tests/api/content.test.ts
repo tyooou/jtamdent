@@ -13,6 +13,7 @@ import { GET as getLandingVideos } from "@/app/api/landing-videos/route";
 import { GET as getMetrics } from "@/app/api/metrics/route";
 import { GET as getCompanies } from "@/app/api/companies/route";
 import { GET as getTestimonials } from "@/app/api/testimonials/route";
+import { GET as getServices } from "@/app/api/services/route";
 import { GET as getPhotos } from "@/app/api/photos/route";
 import { GET as getProfile } from "@/app/api/profile/route";
 import { GET as getRecentWorks } from "@/app/api/recent-works/route";
@@ -43,6 +44,7 @@ describe("caching", () => {
       await getMetrics(req("/api/metrics")),
       await getCompanies(req("/api/companies")),
       await getTestimonials(req("/api/testimonials")),
+      await getServices(req("/api/services")),
       await getRecentWorks(req("/api/recent-works")),
       await getLandingVideos(req("/api/landing-videos?type=desktop")),
     ]) {

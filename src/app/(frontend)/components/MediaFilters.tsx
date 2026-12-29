@@ -99,7 +99,7 @@ export default function MediaFilters({
     <div
       ref={barRef}
       // Sticks 12px below the compact navbar (56px + 12px pull-down; 52px + 8px on mobile).
-      className="media-filters sticky top-[68px] md:top-20 z-20 mx-auto my-2 flex items-center"
+      className="media-filters sticky top-[68px] lg:top-20 z-20 mx-auto my-2 flex items-center"
       data-stuck={stuck || undefined}
       data-glass={glass}
       style={{

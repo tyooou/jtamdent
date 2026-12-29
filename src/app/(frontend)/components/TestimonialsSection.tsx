@@ -10,6 +10,7 @@ type Testimonial = {
   id: string;
   name: string;
   role: string | null;
+  linkedin: string | null;
   quote: string;
   photoUrl: string | null;
 };
@@ -188,7 +189,7 @@ export default function TestimonialsSection() {
                 aria-label={copy ? undefined : `${i + 1} of ${n}`}
                 aria-hidden={copy || undefined}
               >
-                <TestimonialCard item={item} />
+                <TestimonialCard item={item} copy={copy} />
               </div>
             );
           })}
@@ -221,7 +222,9 @@ export default function TestimonialsSection() {
   );
 }
 
-function TestimonialCard({ item }: { item: Testimonial }) {
+// `copy`: one of the duplicate cards that let the carousel loop, hidden from assistive technology,
+// so its link is taken out of the tab order too.
+function TestimonialCard({ item, copy }: { item: Testimonial; copy: boolean }) {
   return (
     <figure className="testimonial-card">
       <svg className="h-6 w-6 text-zinc-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -251,7 +254,20 @@ function TestimonialCard({ item }: { item: Testimonial }) {
           </span>
         )}
         <span className="min-w-0">
-          <span className="block text-base font-semibold text-zinc-900 truncate">{item.name}</span>
+          {item.linkedin ? (
+            <a
+              href={item.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={copy ? -1 : undefined}
+              className="testimonial-name block text-base font-semibold text-zinc-900 truncate"
+            >
+              {item.name}
+              <span className="sr-only"> on LinkedIn (opens in a new tab)</span>
+            </a>
+          ) : (
+            <span className="block text-base font-semibold text-zinc-900 truncate">{item.name}</span>
+          )}
           {item.role && <span className="block text-sm text-zinc-500 truncate">{item.role}</span>}
         </span>
       </figcaption>

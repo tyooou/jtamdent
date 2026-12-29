@@ -8,6 +8,7 @@ export type Testimonial = {
   id: string;
   name: string;
   role: string | null;
+  linkedin: string | null;
   quote: string;
   photoUrl: string | null;
 };
