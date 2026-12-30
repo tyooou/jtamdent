@@ -294,7 +294,7 @@ export default function NavigationBar() {
         }}
       >
         {/* The compact bar's frosted glass (.nav-veil in globals.css). */}
-        <span className="nav-layer nav-veil" aria-hidden="true" />
+        <span className="nav-layer nav-veil glass-veil" aria-hidden="true" />
 
         <Logo ref={logoRef} isScrolled={compact} />
 

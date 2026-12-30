@@ -4,17 +4,6 @@ import Slogan from "./Slogan";
 import LandingMetrics from "./LandingMetrics";
 import { getSmoothScroll } from "../lib/smoothScroll";
 
-/**
- * The landing video's grade, applied by the overlays below: a clinical look, most of the colour
- * taken out (a grey layer in the `saturation` blend mode, at `desaturate` strength), then a cool
- * slate tint that also darkens it for the white headline.
- */
-const HERO_GRADE = {
-  desaturate: 0.2,
-  tint: "rgb(15, 23, 42)", // Tailwind slate-900
-  tintOpacity: 0.4,
-};
-
 // Parallax, as three depths: the page scrolls at full speed, the slogan at 80% (it drifts down
 // 0.2px per pixel scrolled) and the video at 60% (0.4px), so the video lags furthest behind.
 // The container clips the overhang. Capped at two viewports of scroll, after which the hero is
@@ -199,15 +188,6 @@ export default function LandingVideo({ isActive = true }: LandingVideoProps) {
           </div>
         </div>
       )}
-      {/* The grade (HERO_GRADE): desaturate, then a cool slate tint. */}
-      <div
-        className="absolute inset-0 pointer-events-none mix-blend-saturation"
-        style={{ backgroundColor: "#808080", opacity: HERO_GRADE.desaturate }}
-      />
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ backgroundColor: HERO_GRADE.tint, opacity: HERO_GRADE.tintOpacity }}
-      />
       {/* Bottom-left, inset by the same 16px / 48px as the navbar's logo from the page edge. */}
       {/* pr-10 on mobile keeps the headline clear of the scroll chevron in the bottom-right. */}
       <motion.div

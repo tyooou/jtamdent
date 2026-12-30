@@ -93,12 +93,12 @@ export default function MediaFilters({
         paddingRight: stuck ? PAD_RIGHT : 0,
       }}
     >
-      <span className="media-filters-veil" aria-hidden="true" />
+      <span className="media-filters-veil glass-veil" aria-hidden="true" />
       <div
         ref={contentRef}
         className="flex items-center gap-3 w-full md:w-auto"
       >
-        <span className="text-sm text-gray-600">Show</span>
+        <span className="text-sm font-medium text-zinc-900">Show</span>
         <div className="flex flex-1 md:flex-none gap-2">
           {categories.map((option) => (
             <button
