@@ -278,32 +278,9 @@ describe("LandingMetrics", () => {
 });
 
 describe("RecentWorksSection", () => {
-  it("renders videos as <video> and images as <img>", async () => {
-    const { container } = render(<RecentWorksSection />);
-    expect((await screen.findAllByText("Newer video work")).length).toBeGreaterThan(0);
-    expect(container.querySelector("video")).toHaveAttribute("src", "https://cdn.sanity.io/files/test/production/work-video.mp4");
-    // Only the real card has alt text; the copies that let it loop are hidden.
-    expect(screen.getByAltText("Older image work")).toHaveAttribute("src", "https://cdn.sanity.io/images/test/production/work-image-1200x800.jpg");
-  });
-
-  it("loops, and slides to a neighbouring card when it's clicked or pressed", async () => {
-    const { container } = render(<RecentWorksSection />);
-    await screen.findAllByText("Newer video work");
-    const current = () => container.querySelector(".opacity-100 h3")?.textContent;
-    expect(current()).toBe("Newer video work");
-    // With two works, the card before the first is a copy of the second: the loop.
-    const [before, after] = screen.getAllByRole("button", { name: "Show Older image work" });
-    fireEvent.click(before);
-    expect(current()).toBe("Older image work");
-    fireEvent.keyDown(screen.getAllByRole("button", { name: "Show Newer video work" })[1], { key: "Enter" });
-    expect(current()).toBe("Newer video work");
-    fireEvent.click(after);
-    expect(current()).toBe("Older image work");
-  });
-
-  it("plays only the current card's video, once the carousel is on screen", async () => {
-    const play = vi.mocked(HTMLMediaElement.prototype.play);
-    play.mockClear();
+  // Reports every observed element as on screen (the strip's fan-out and video playback both
+  // wait for that).
+  const allInView = () => {
     const NoopObserver = globalThis.IntersectionObserver;
     onTestFinished(() => {
       vi.stubGlobal("IntersectionObserver", NoopObserver);
@@ -319,21 +296,67 @@ describe("RecentWorksSection", () => {
         disconnect() {}
       },
     );
+  };
+
+  it("renders videos as <video> without controls and images as <img>", async () => {
     const { container } = render(<RecentWorksSection />);
-    await screen.findAllByText("Newer video work");
-    // Three copies of the one video (the loop's copies), and only the current one plays.
-    await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
-    const videos = [...container.querySelectorAll("video")];
-    expect(videos).toHaveLength(3);
-    expect(play.mock.contexts[0]).toBe(videos[1]);
-    expect(videos.map((v) => v.loop)).toEqual([true, true, true]);
+    expect((await screen.findAllByText("Newer video work")).length).toBeGreaterThan(0);
+    const video = container.querySelector("video")!;
+    expect(video).toHaveAttribute("src", "https://cdn.sanity.io/files/test/production/work-video.mp4");
+    expect(video.controls).toBe(false);
+    expect(video.muted).toBe(true);
+    expect(video.loop).toBe(true);
+    // Only the first card of each work has alt text; the repeats that let it loop are hidden.
+    expect(screen.getByAltText("Older image work")).toHaveAttribute("src", "https://cdn.sanity.io/images/test/production/work-image-1200x800.jpg");
   });
 
-  it("does nothing when the current card is clicked, and links to the galleries", async () => {
+  it("repeats a short set to fill the loop and hides the repeats", async () => {
     const { container } = render(<RecentWorksSection />);
-    fireEvent.click((await screen.findAllByText("Newer video work"))[1]);
-    expect(container.querySelector(".opacity-100 h3")?.textContent).toBe("Newer video work");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await screen.findAllByText("Newer video work");
+    // Two works, repeated to a set of four, held twice.
+    const cards = [...container.querySelectorAll(".work-card")];
+    expect(cards).toHaveLength(8);
+    expect(cards.filter((c) => !c.hasAttribute("aria-hidden"))).toHaveLength(2);
+  });
+
+  it("starts stacked and fans out once on screen", async () => {
+    const { container: before } = render(<RecentWorksSection />);
+    await screen.findAllByText("Newer video work");
+    expect(before.querySelector(".work-track")).not.toHaveAttribute("data-fanned");
+    cleanup();
+
+    allInView();
+    const { container } = render(<RecentWorksSection />);
+    await screen.findAllByText("Newer video work");
+    await waitFor(() => expect(container.querySelector(".work-track")).toHaveAttribute("data-fanned"));
+  });
+
+  it("plays the videos whose cards are on screen", async () => {
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    play.mockClear();
+    allInView();
+    const { container } = render(<RecentWorksSection />);
+    await screen.findAllByText("Newer video work");
+    const videos = [...container.querySelectorAll("video")];
+    expect(videos).toHaveLength(4);
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(4));
+  });
+
+  it("has previous and next arrows and a dot per work, the first current", async () => {
+    allInView();
+    render(<RecentWorksSection />);
+    await screen.findAllByText("Newer video work");
+    expect(screen.getByRole("button", { name: "Previous work" })).toBeInTheDocument();
+    const dots = [screen.getByRole("button", { name: "Show Newer video work" }), screen.getByRole("button", { name: "Show Older image work" })];
+    expect(dots[0]).toHaveAttribute("aria-current", "true");
+    expect(dots[1]).not.toHaveAttribute("aria-current");
+    // Without a drift (jsdom runs no CSS animations) they scroll the strip instead; no errors.
+    fireEvent.click(screen.getByRole("button", { name: "Next work" }));
+    fireEvent.click(dots[1]);
+  });
+
+  it("links to the galleries", async () => {
+    render(<RecentWorksSection />);
     expect(screen.getByRole("link", { name: "Photography" })).toHaveAttribute("href", "/photography");
     expect(screen.getByRole("link", { name: "Videography" })).toHaveAttribute("href", "/videography");
   });
