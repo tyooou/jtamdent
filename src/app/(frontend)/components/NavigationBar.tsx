@@ -95,6 +95,23 @@ export default function NavigationBar() {
   const navRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
 
+  // "Testimonials" shows only once there are some to scroll to (the section renders nothing
+  // without them). Same request as TestimonialsSection, so it's served from the same cache.
+  const [hasTestimonials, setHasTestimonials] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/testimonials?limit=20")
+      .then((res) => (res.ok ? res.json() : { docs: [] }))
+      .then((data: { docs?: unknown[] }) => {
+        if (!cancelled) setHasTestimonials((data.docs?.length ?? 0) > 0);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const navItems = NAV_ITEMS.filter((item) => hasTestimonials || !("section" in item && item.section === "testimonials"));
+
   // Pages without the landing video have nothing to sit transparently over.
   const compact = scrolled || !isHome;
   const radius = (isMobile ? COMPACT_HEIGHT_MOBILE : COMPACT_HEIGHT) / 2;
@@ -163,6 +180,9 @@ export default function NavigationBar() {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, [measure]);
+
+  // The compact bar hugs its buttons, so measure again when "Testimonials" comes or goes.
+  useLayoutEffect(measure, [measure, hasTestimonials]);
 
   useEffect(() => {
     let frame = 0;
@@ -300,7 +320,7 @@ export default function NavigationBar() {
 
         {/* Direct children of <nav> (the styles select `.site-navbar > .nav-pill`). The call to
             action is set apart with extra space. */}
-        {NAV_ITEMS.map((item) =>
+        {navItems.map((item) =>
           renderItem(
             item,
             // Written out in full so Tailwind's class scanner sees each class.
@@ -344,7 +364,7 @@ export default function NavigationBar() {
                     }
               }
             >
-              {NAV_ITEMS.map((item) => (
+              {navItems.map((item) => (
                 <div key={item.label}>
                   {renderItem(item, "nav-pill nav-menu-item")}
                 </div>

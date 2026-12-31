@@ -12,13 +12,15 @@ async function mockPost(page: Page, path: string, status: number, body: object) 
 }
 
 test.describe("contact form", () => {
-  test("sends name, email and message", async ({ page }) => {
+  test("sends name, email, message and location", async ({ page }) => {
     const requests = await mockPost(page, "/api/contact", 200, { message: "Message sent successfully!" });
     await visit(page, "/");
 
     await page.getByLabel("Name").fill("Test User");
     await page.locator("form").filter({ has: page.getByLabel("Message") }).getByLabel("Email").fill("test@example.com");
     await page.getByLabel("Message").fill("Hello from the release audit.");
+    await page.getByRole("combobox", { name: "Location" }).click();
+    await page.getByRole("option", { name: "Melbourne" }).click();
     await page.getByRole("button", { name: "Send", exact: true }).click();
 
     await expect(page.getByText("Your message has been sent")).toBeVisible();
@@ -26,6 +28,7 @@ test.describe("contact form", () => {
       name: "Test User",
       email: "test@example.com",
       message: "Hello from the release audit.",
+      location: "Melbourne",
     });
   });
 

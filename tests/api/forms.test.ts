@@ -150,25 +150,38 @@ describe("POST /api/unsubscribe", () => {
 
 describe("POST /api/contact", () => {
   it("sends the message to the inbox", async () => {
-    const res = await postContact(post("/api/contact", { name: "Dr Lee", email: "lee@clinic.com", message: "Hi" }));
+    const res = await postContact(post("/api/contact", { name: "Dr Lee", email: "lee@clinic.com", message: "Hi", location: "Melbourne" }));
     expect(res.status).toBe(200);
     expect(sendMail).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "info@jtamdent.com.au", replyTo: "lee@clinic.com", text: "Name: Dr Lee\nEmail: lee@clinic.com\nMessage: Hi" }),
+      expect.objectContaining({
+        to: "info@jtamdent.com.au",
+        replyTo: "lee@clinic.com",
+        subject: "New Contact Form Submission from Dr Lee (Melbourne)",
+        text: "Name: Dr Lee\nEmail: lee@clinic.com\nMessage: Hi\nLocation: Melbourne",
+      }),
     );
   });
 
   it("requires every field", async () => {
-    expect((await postContact(post("/api/contact", { name: "x", email: "y@z.com" }))).status).toBe(400);
+    expect((await postContact(post("/api/contact", { name: "x", email: "y@z.com", location: "Perth" }))).status).toBe(400);
+    expect((await postContact(post("/api/contact", { name: "x", email: "y@z.com", message: "m" }))).status).toBe(400);
+  });
+
+  it("accepts only the listed locations", async () => {
+    const res = await postContact(post("/api/contact", { name: "x", email: "y@z.com", message: "m", location: "Perth" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ message: "Invalid location." });
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid email so replies aren't lost", async () => {
-    const res = await postContact(post("/api/contact", { name: "x", email: "not an email", message: "m" }));
+    const res = await postContact(post("/api/contact", { name: "x", email: "not an email", message: "m", location: "Sydney" }));
     expect(res.status).toBe(400);
     expect(sendMail).not.toHaveBeenCalled();
   });
 
   it("returns 500 without mail credentials", async () => {
     vi.stubEnv("GMAIL_PASS", "");
-    expect((await postContact(post("/api/contact", { name: "x", email: "y@z.com", message: "m" }))).status).toBe(500);
+    expect((await postContact(post("/api/contact", { name: "x", email: "y@z.com", message: "m", location: "Sydney" }))).status).toBe(500);
   });
 });

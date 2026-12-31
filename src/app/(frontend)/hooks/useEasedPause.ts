@@ -6,24 +6,30 @@ import { useEffect, useRef, type FocusEvent, type RefObject } from "react";
 const EASE_MS = 700;
 
 /**
- * Eases the CSS animation on `ref`'s element to a speed (playbackRate) of 0 or 1, instead of
- * pausing it outright, for the looping strips (testimonials, company logos). Returns the pointer
- * and focus handlers to spread on the strip.
+ * Eases looping CSS animations to a speed (playbackRate) of 0 or 1, instead of pausing them
+ * outright, for the looping strips (testimonials, company logos, Recent Work). `target` is the
+ * animated element (its first animation is eased) or a function returning the animations to ease
+ * together (the company logos' two rows). Returns the pointer and focus handlers to spread on the
+ * strip.
  */
-export function useEasedPause(ref: RefObject<HTMLElement | null>) {
+export function useEasedPause(target: RefObject<HTMLElement | null> | (() => Animation[])) {
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
-  const easeTo = (target: number) => {
-    const animation = ref.current?.getAnimations()[0];
-    if (!animation) return;
+  const easeTo = (rate: number) => {
+    const animations =
+      typeof target === "function" ? target() : [target.current?.getAnimations?.()[0]].filter((a): a is Animation => !!a);
+    if (animations.length === 0) return;
     cancelAnimationFrame(frame.current);
-    const from = animation.playbackRate;
-    const start = performance.now();
+    const from = animations.map((a) => a.playbackRate);
+    let start = -1;
     const step = (now: number) => {
+      if (start < 0) start = now;
       const t = Math.min((now - start) / EASE_MS, 1);
       const eased = 1 - (1 - t) ** 3; // ease out: quick at first, settling gently
-      animation.playbackRate = from + (target - from) * eased;
+      animations.forEach((a, i) => {
+        a.playbackRate = from[i] + (rate - from[i]) * eased;
+      });
       if (t < 1) frame.current = requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);

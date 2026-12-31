@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createGmailTransport, isValidEmail, NOTIFY_ADDRESS } from "@/lib/email";
+import { isContactLocation } from "@/lib/contact";
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, message } = await request.json();
+    const { name, email, message, location } = await request.json();
 
-    if (!name || !email || !message) {
+    if (!name || !email || !message || !location) {
       return NextResponse.json(
         { message: "All fields are required." },
         { status: 400 }
       );
+    }
+
+    if (!isContactLocation(location)) {
+      return NextResponse.json({ message: "Invalid location." }, { status: 400 });
     }
 
     // Nodemailer drops an invalid Reply-To silently, which would leave no way to answer the message.
@@ -29,8 +34,9 @@ export async function POST(request: NextRequest) {
     await transporter.sendMail({
       from: process.env.GMAIL_USER,
       to: NOTIFY_ADDRESS,
-      subject: `New Contact Form Submission from ${name}`,
-      text: `Name: ${name}\nEmail: ${email}\nMessage: ${message}`,
+      // The location is in the subject so leads can be sorted by area at a glance.
+      subject: `New Contact Form Submission from ${name} (${location})`,
+      text: `Name: ${name}\nEmail: ${email}\nMessage: ${message}\nLocation: ${location}`,
       replyTo: email,
     });
 

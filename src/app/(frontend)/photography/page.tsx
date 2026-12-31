@@ -10,7 +10,7 @@ export default function Photography() {
         <MediaSection
           url="/api/photos?limit=50"
           title="Photography"
-          description="A collection of my photography work."
+          description="A collection of our photography work."
           type="photo"
         />
       </main>

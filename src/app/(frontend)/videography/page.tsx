@@ -10,7 +10,7 @@ export default function Videography() {
         <MediaSection
           url="/api/videos?limit=50"
           title="Videography"
-          description="A collection of my videography work."
+          description="A collection of our videography work."
           type="video"
         />
       </main>

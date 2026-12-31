@@ -11,6 +11,11 @@ vi.mock("@/sanity/lib/client", async () => {
   return { readClient: sanity.client, writeClient: sanity.client };
 });
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("next/image", () => ({
   default: (props: ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean; priority?: boolean; unoptimized?: boolean }) => {
     const imgProps = { ...props };
@@ -31,6 +36,8 @@ import ServicesSection from "@/app/(frontend)/components/ServicesSection";
 import TeamSection from "@/app/(frontend)/components/TeamSection";
 import ContactSection from "@/app/(frontend)/components/ContactSection";
 import FaqSection from "@/app/(frontend)/components/FaqSection";
+import CompanyCarousel from "@/app/(frontend)/components/CompanyCarousel";
+import NavigationBar from "@/app/(frontend)/components/NavigationBar";
 import GlassImage from "@/app/(frontend)/components/GlassImage";
 import GlassTextReveal from "@/app/(frontend)/components/GlassTextReveal";
 import PhotoGrid from "@/app/(frontend)/photography/components/PhotoGrid";
@@ -220,6 +227,72 @@ describe("ContactSection", () => {
     expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector("#contact img")).not.toBeNull());
     expect(container.querySelector("#contact img")?.getAttribute("src")).toContain("team-800x1000.jpg");
+  });
+
+  it("asks for name, email, message and location, all required", () => {
+    render(<ContactSection />);
+    const fields = ["Name", "Email", "Message", "Location"].map((label) => screen.getByLabelText(label));
+    fields.forEach((field) => expect(field).toBeRequired());
+    // In that order on the page.
+    for (let i = 1; i < fields.length; i++) {
+      expect(fields[i - 1].compareDocumentPosition(fields[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // Location is a choice of areas, in a custom dropdown.
+    const location = screen.getByRole("combobox", { name: "Location" });
+    expect(location).toHaveTextContent("Select your location");
+    fireEvent.click(location);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Sydney", "Melbourne", "Gold Coast", "Other"]);
+    fireEvent.click(screen.getByRole("option", { name: "Gold Coast" }));
+    expect(location).toHaveTextContent("Gold Coast");
+    expect(location).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelector<HTMLInputElement>('input[name="location"]')?.value).toBe("Gold Coast");
+  });
+
+  it("works the Location dropdown from the keyboard", () => {
+    render(<ContactSection />);
+    const location = screen.getByRole("combobox", { name: "Location" });
+    fireEvent.keyDown(location, { key: "ArrowDown" });
+    expect(location).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(location, { key: "ArrowDown" });
+    fireEvent.keyDown(location, { key: "Enter" });
+    expect(location).toHaveTextContent("Melbourne");
+    // Typing a letter jumps to the next option starting with it.
+    fireEvent.keyDown(location, { key: "o" });
+    expect(location).toHaveTextContent("Other");
+    fireEvent.keyDown(location, { key: " " });
+    fireEvent.keyDown(location, { key: "Escape" });
+    expect(location).toHaveAttribute("aria-expanded", "false");
+    expect(location).toHaveTextContent("Other");
+  });
+});
+
+describe("CompanyCarousel", () => {
+  it("splits the logos between two rows, the second running the other way", async () => {
+    const { container } = render(<CompanyCarousel />);
+    await screen.findByAltText("Acme Orthodontics");
+    const rows = [...container.querySelectorAll(".company-row")];
+    expect(rows).toHaveLength(2);
+    const names = (row: Element) => [...row.querySelectorAll(".company-set:not([data-clone]) img")].map((img) => img.getAttribute("alt"));
+    expect(names(rows[0])).toEqual(["Acme Orthodontics"]);
+    expect(names(rows[1])).toEqual(["Beta Dental"]);
+    expect(rows[0].querySelector(".company-track")).not.toHaveAttribute("data-reverse");
+    expect(rows[1].querySelector(".company-track")).toHaveAttribute("data-reverse");
+  });
+});
+
+describe("NavigationBar", () => {
+  it("shows Testimonials once there are testimonials", async () => {
+    render(<NavigationBar />);
+    expect(await screen.findAllByRole("button", { name: "Testimonials" })).not.toHaveLength(0);
+  });
+
+  it("hides Testimonials when there are none", async () => {
+    sanity.reset(buildDataset().filter((doc) => doc._type !== "testimonial") as never);
+    render(<NavigationBar />);
+    await waitFor(() => expect(routes.calls).toContain("/api/testimonials?limit=20"));
+    await routes.idle();
+    expect(screen.queryByRole("button", { name: "Testimonials" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Services" })).not.toHaveLength(0);
   });
 });
 

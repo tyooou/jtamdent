@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CONTACT_LOCATIONS } from "@/lib/contact";
+import Select from "./Select";
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     message: "",
+    location: "",
   });
   const [sent, setSent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,7 +36,7 @@ export default function ContactForm() {
       });
       if (res.ok) {
         setSent(true);
-        setFormData({ name: "", email: "", message: "" });
+        setFormData({ name: "", email: "", message: "", location: "" });
         setTimeout(() => setSent(false), 5000);
       } else {
         alert("Failed to send message. Please try again later.");
@@ -125,7 +128,26 @@ export default function ContactForm() {
           required
           rows={4}
           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-lg"
-          placeholder="Tell me about your project..."
+          placeholder="Tell us about your project..."
+        />
+      </div>
+
+      {/* Which area the enquiry comes from; it goes in the email's subject line. */}
+      <div>
+        <label
+          htmlFor="location"
+          className="block text-base md:text-lg font-medium text-gray-700 mb-1.5"
+        >
+          Location
+        </label>
+        <Select
+          id="location"
+          name="location"
+          value={formData.location}
+          options={CONTACT_LOCATIONS}
+          onChange={(location) => setFormData((prev) => ({ ...prev, location }))}
+          placeholder="Select your location"
+          required
         />
       </div>
 

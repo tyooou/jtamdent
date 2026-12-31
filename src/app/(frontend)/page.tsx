@@ -38,11 +38,12 @@ export default function Home() {
           <TeamSection />
         </div>
       </Section>
+      <ContactSection />
+      <FaqSection />
+      {/* At the very bottom, just above the footer. */}
       <Section>
         <InstagramSection />
       </Section>
-      <ContactSection />
-      <FaqSection />
       <Footer />
     </div>
   );
