@@ -1,6 +1,13 @@
 import NavigationBar from "../components/NavigationBar";
 import Footer from "../components/Footer";
 import MediaSection from "../components/MediaSection";
+import { pageMetadata } from "../lib/metadata";
+
+export const metadata = pageMetadata(
+  "Dental Photography",
+  "Our dental photography portfolio: photos for dental practices, brands and educators.",
+  "/photography",
+);
 
 export default function Photography() {
   return (

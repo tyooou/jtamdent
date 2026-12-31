@@ -1,6 +1,13 @@
 import NavigationBar from "../components/NavigationBar";
 import Footer from "../components/Footer";
 import TeamSection from "../components/TeamSection";
+import { pageMetadata } from "../lib/metadata";
+
+export const metadata = pageMetadata(
+  "About us",
+  "Meet the photographers and videographers behind jtamdent, creating photo and video for dental practices, brands and educators.",
+  "/about",
+);
 
 /**
  * About us: the team (TeamSection, from Sanity's Team documents), under a title laid out like the

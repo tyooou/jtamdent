@@ -2,17 +2,19 @@ import { test, expect, visit } from "./fixtures";
 
 // Reads real content from Sanity (GET only), so this needs .env.local or a deployed site.
 const PAGES = [
-  { path: "/", heading: "Dental content simplified." },
-  { path: "/photography", heading: "Photography" },
-  { path: "/videography", heading: "Videography" },
-  { path: "/about", heading: "About us" },
-  { path: "/unsubscribe", heading: "Unsubscribe" },
+  { path: "/", heading: "Dental content simplified.", title: "jtamdent - Dental Photography & Videography" },
+  { path: "/photography", heading: "Photography", title: "Dental Photography | jtamdent" },
+  { path: "/videography", heading: "Videography", title: "Dental Videography | jtamdent" },
+  { path: "/about", heading: "About us", title: "About us | jtamdent" },
+  { path: "/unsubscribe", heading: "Unsubscribe", title: "Unsubscribe | jtamdent" },
 ];
 
-for (const { path, heading } of PAGES) {
+for (const { path, heading, title } of PAGES) {
   test(`${path} renders without errors`, async ({ page, pageErrors }) => {
     const response = await visit(page, path);
     expect(response?.status(), "HTTP status").toBe(200);
+    // Each page has its own title for search results (pageMetadata in lib/metadata.ts).
+    await expect(page).toHaveTitle(title);
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
     expect(pageErrors, "console errors, uncaught exceptions or failed API calls").toEqual([]);
   });

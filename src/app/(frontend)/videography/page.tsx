@@ -1,6 +1,13 @@
 import NavigationBar from "../components/NavigationBar";
 import MediaSection from "../components/MediaSection";
 import Footer from "../components/Footer";
+import { pageMetadata } from "../lib/metadata";
+
+export const metadata = pageMetadata(
+  "Dental Videography",
+  "Our dental videography portfolio: videos for dental practices, brands and educators.",
+  "/videography",
+);
 
 export default function Videography() {
   return (

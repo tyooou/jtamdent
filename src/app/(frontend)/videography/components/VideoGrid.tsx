@@ -66,7 +66,7 @@ export default function VideoGrid({ url, selectedCategory = "All" }: VideoGridPr
               phones, one video under another. */}
           <div className="video-rows">
             {blocks.map((block) => (
-              <div key={block.key} className="video-block" style={{ ["--block-aspect" as string]: block.aspect }}>
+              <div key={block.key} className="video-block" style={{ ["--block-aspect" as string]: block.aspect, ["--block-gaps" as string]: block.videos.length - 1 }}>
                 {block.videos.map((vid) => (
                   <div
                     key={vid.id}

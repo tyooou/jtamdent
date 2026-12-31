@@ -1,31 +1,14 @@
 import type { Metadata } from "next";
 import { interTight } from "./font";
 import "./globals.css";
+import { siteMetadata } from "./lib/metadata";
 import PageTransition from "./components/PageTransition";
 import PersistentLandingVideo from "./components/PersistentLandingVideo";
 import SmoothScroll from "./components/SmoothScroll";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Analytics } from "@vercel/analytics/next"
 
-const TITLE = "jtamdent - Dental Photography & Videography";
-const DESCRIPTION = "Dental content simplified.";
-
-export const metadata: Metadata = {
-  // Link previews (LinkedIn, iMessage, Facebook) need absolute image URLs; this makes them so.
-  metadataBase: new URL("https://www.jtamdent.com.au"),
-  title: TITLE,
-  description: DESCRIPTION,
-  icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
-  openGraph: {
-    type: "website",
-    url: "/",
-    siteName: "jtamdent",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "Dental content simplified. Where every smile gets the spotlight." }],
-  },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og-image.jpg"] },
-};
+export const metadata: Metadata = siteMetadata;
 
 export default function RootLayout({
   children,

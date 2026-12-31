@@ -1385,50 +1385,47 @@ body.landing-loading .site-navbar {
  * (--block-aspect, width over height), so all blocks in a row end up the same height and the row
  * fills the width. The ::after filler stops the last row stretching. On phones, one video under
  * another at its own aspect ratio.
+ *
+ * Each video keeps its own aspect ratio (inline), and a block is as tall as its videos. In a pair
+ * the gap between the two takes height from them, so the pair's basis is shortened by that gap
+ * (--block-gaps of them) to stay as tall as the rest of its row; otherwise each video would be a
+ * little wider than 16:9 and Vimeo would pad it with black bars.
  */
 @layer components {
   .video-rows {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    --video-gap: 24px;
+    gap: var(--video-gap);
   }
   .video-block {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--video-gap);
   }
   @media (min-width: 640px) {
     .video-rows {
       /* The shortest a row may be: rows grow from here to fill the width. */
       --row-height: 300px;
+      --video-gap: 16px;
       flex-direction: row;
       flex-wrap: wrap;
-      gap: 16px;
+      align-items: flex-start;
     }
     .video-rows::after {
       content: "";
       flex-grow: 1000;
     }
     .video-block {
-      flex: var(--block-aspect) 1 calc(var(--block-aspect) * var(--row-height));
-      aspect-ratio: var(--block-aspect);
-      gap: 16px;
+      flex: var(--block-aspect) 1
+        calc(var(--block-aspect) * (var(--row-height) - var(--block-gaps, 0) * var(--video-gap)));
       min-width: 0;
-    }
-    /* Inside a block the videos share its height (the inline aspect ratio is for phones). */
-    .video-block > .video-cell {
-      flex: 1 1 0;
-      min-height: 0;
-      aspect-ratio: auto !important;
     }
   }
   @media (min-width: 1024px) {
     .video-rows {
       --row-height: 400px;
-      gap: 24px;
-    }
-    .video-block {
-      gap: 24px;
+      --video-gap: 24px;
     }
   }
 }
