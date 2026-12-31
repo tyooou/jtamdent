@@ -18,7 +18,16 @@ export const siteMetadata: Metadata = {
   title: { default: SITE_TITLE, template: "%s | jtamdent" },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
-  icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
+  // Google shows a square icon from the home page, preferring a PNG that's a multiple of 48px;
+  // browsers take the SVG, older ones the .ico, iOS the touch icon. All are in public/.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
   openGraph: {
     type: "website",
     url: "/",

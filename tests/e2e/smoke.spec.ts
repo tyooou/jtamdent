@@ -52,6 +52,12 @@ test("videography loads Vimeo players only on click", async ({ page }) => {
   await expect(page.locator('main iframe[src*="player.vimeo.com"]')).toHaveCount(1);
 });
 
+test("favicons are served", async ({ request }) => {
+  for (const path of ["/favicon.ico", "/favicon.svg", "/icon-192.png", "/apple-touch-icon.png"]) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+});
+
 test("/admin redirects to the studio", async ({ request }) => {
   const res = await request.get("/admin", { maxRedirects: 0 });
   expect(res.status()).toBe(307);
