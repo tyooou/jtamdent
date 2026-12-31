@@ -5,6 +5,7 @@ const PAGES = [
   { path: "/", heading: "Dental content simplified." },
   { path: "/photography", heading: "Photography" },
   { path: "/videography", heading: "Videography" },
+  { path: "/about", heading: "About us" },
   { path: "/unsubscribe", heading: "Unsubscribe" },
 ];
 
@@ -17,10 +18,11 @@ for (const { path, heading } of PAGES) {
   });
 }
 
-test("home page loads content from Sanity", async ({ page }) => {
-  await visit(page, "/");
-  // The about heading comes from the CMS; an empty dataset or broken query leaves it blank.
-  await expect(page.locator("#about h1, #about h2").first()).not.toBeEmpty();
+test("about page loads content from Sanity", async ({ page }) => {
+  await visit(page, "/about");
+  // A team member's name, or the older About heading until there is one; both come from the CMS,
+  // so an empty dataset or broken query leaves it blank.
+  await expect(page.locator("main article h3, main h2:not(.sr-only)").first()).not.toBeEmpty();
 });
 
 test("photography grid shows resized photos, not full-size originals", async ({ page }) => {

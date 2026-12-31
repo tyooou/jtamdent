@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, visit } from "./fixtures";
 
-const PAGES = ["/", "/photography", "/videography", "/unsubscribe"];
+const PAGES = ["/", "/photography", "/videography", "/about", "/unsubscribe"];
 
 // Fails on serious and critical WCAG 2.1 A/AA violations; minor and moderate ones are listed only.
 for (const path of PAGES) {

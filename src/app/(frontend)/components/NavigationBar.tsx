@@ -68,9 +68,9 @@ type NavItem = { primary?: boolean } & (
 const NAV_ITEMS: NavItem[] = [
   { label: "Testimonials", section: "testimonials" },
   { label: "Services", section: "services" },
-  { label: "About", section: "about" },
   { label: "Photography", href: "/photography" },
   { label: "Videography", href: "/videography" },
+  { label: "About", href: "/about" },
   { label: "Talk to Us", section: "contact", primary: true },
 ];
 

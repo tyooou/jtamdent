@@ -20,6 +20,9 @@ export default function Footer() {
               <Link href="/videography" className="hover:text-white transition-colors py-1 text-sm md:text-base">
                 videography
               </Link>
+              <Link href="/about" className="hover:text-white transition-colors py-1 text-sm md:text-base">
+                about
+              </Link>
             </div>
           </div>
           {/* Contact Info */}

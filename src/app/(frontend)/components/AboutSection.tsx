@@ -100,7 +100,7 @@ export default function AboutSection() {
         )}
       </div>
       <div className="w-full md:w-auto text-left">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold">{aboutContent.heading}</h1>
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold">{aboutContent.heading}</h2>
         <p className="mt-4 md:mt-6 text-base sm:text-lg max-w-full md:max-w-2xl whitespace-pre-line">
           {aboutContent.content}
         </p>

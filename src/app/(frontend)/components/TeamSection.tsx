@@ -21,8 +21,9 @@ type TeamMember = {
  * The people behind the site (Sanity `teamMember` documents), one white card each, side by side
  * from lg: in each, the profile photo on the left (two thirds) with the name (linking to LinkedIn
  * when set) and role on a frosted glass panel at its foot, and the introduction beside it. On
- * phones the introduction goes under the photo. Until at least one team member with a photo is published, it shows the older
- * single About section instead, so the slot is never empty.
+ * phones the introduction goes under the photo. It's the About page's content. Until at least one
+ * team member with a photo is published, it shows the older single About section instead, so the
+ * page is never empty.
  */
 export default function TeamSection() {
   // null while loading.
@@ -47,9 +48,9 @@ export default function TeamSection() {
   if (members.length === 0) return <AboutSection />;
 
   return (
-    // In line with the other sections' content (the page Section adds the first 40px).
-    <div className="sm:px-20">
-      <h2 className="sr-only">About us</h2>
+    // The About page's width (its title sets it).
+    <div>
+      <h2 className="sr-only">Our team</h2>
       {/* The Recent Work header's layout: a small line on the left, the large slogan (lit by a
           glint as it scrolls into view) on the right. Stacked on phones, slogan first. */}
       <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10 mb-8 md:mb-10">
